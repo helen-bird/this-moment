@@ -1,0 +1,43 @@
+# This Moment · 此刻
+
+[中文](README.zh-CN.md) · [Use on your phone](#use-on-your-phone) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md)
+
+**See your progress before you check off a task.** This Moment is a self-hosted time planner. Set a daily budget for a project, time individual tasks, and see where your hours went.
+
+Say you set aside an hour to write. You spend 15 minutes outlining and 30 minutes drafting. The draft is still open, and you’ve already put **45 of 60 minutes (75%)** into writing.
+
+<p align="center">
+  <a href="docs/today.png"><img src="docs/today.png" width="31%" alt="Today, with 45 minutes of writing logged and an unfinished draft"></a>
+  <a href="docs/hours.png"><img src="docs/hours.png" width="31%" alt="Daily time blocks marked for short tasks, long tasks and rest"></a>
+  <a href="docs/review.png"><img src="docs/review.png" width="31%" alt="Daily review showing 75% of the writing budget and 100% of the movement budget"></a>
+</p>
+
+*Today · Daily time blocks · Review. These screenshots use fictional tasks and custom hours. Your journal starts empty.*
+
+## Start with one project
+
+- **Set a budget.** In Today → New task, create a project. All tasks in that project share its daily time budget.
+- **Plan your day.** Work from a list or place a task in multiple time blocks. All 24 hours start unassigned. In Time blocks → Edit plan → Customize, mark hours for short tasks, long tasks or rest. Save the plan to reuse those preferences each day.
+- **Track your time.** Stop the timer for a break. Check off the task when you finish. Review daily or weekly totals and add or correct missed time.
+
+## Use on your phone
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/helen-bird/this-moment)
+
+Each installation is for one person. Deploy with GitHub and Cloudflare. Keep the suggested Worker name `this-moment` or choose your own. Set a private `THIS_MOMENT_ACCESS_CODE`, then open your deployment URL on your phone. On iPhone, use Safari → Share → Add to Home Screen.
+
+Your journal lives in your own Cloudflare account. AI is off by default. Enabling it can send records to an external service and incur charges. [Read the setup guide, privacy details and limits](docs/hosting.md).
+
+## Run locally
+
+With Node.js 24 and npm installed, run these commands in the project directory.
+
+```sh
+npm ci
+npm run setup
+npm run dev
+```
+
+Open the local URL printed in the terminal. Sign in with the code in `.dev.vars`. Never share or commit that file.
+
+[Report a problem or share a workflow](CONTRIBUTING.md) · [MIT license](LICENSE) · [Dependency notices](THIRD_PARTY_NOTICES.md)

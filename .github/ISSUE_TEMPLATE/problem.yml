@@ -1,0 +1,25 @@
+name: "Something went wrong · 使用问题"
+description: "Tell us which step got in your way. 说说你卡在哪一步。"
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use fictional data only. 请勿上传真实截图、私人网址、导出记录或密钥。"
+  - type: input
+    id: device
+    attributes:
+      label: "Device and browser · 设备和浏览器"
+      placeholder: "iPhone, Safari, Home Screen"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "What did you do, and what happened? · 操作步骤和实际结果"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect? · 期望结果"
+    validations:
+      required: true

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#151b24" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="description" content="记录每一段专注时间，知道今天的时间花在哪里。">
+    <meta name="apple-mobile-web-app-title" content="此刻">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="stylesheet" href="/styles.css?v=0.12.7">
+    <title>此刻 · 你的时间</title>
+    <script src="/calendar.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/app.js?v=0.12.7" defer></script>
+  </head>
+  <body>
+    <svg class="warm-art-definitions" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="warm-art-greeting" viewBox="0 0 120 100"><path d="M46 17c4-10 14-7 18-2 8-7 20-4 20 6 12-1 17 9 11 17 10 7 8 19-3 21 3 11-6 18-15 13-5 10-17 8-21-1-10 7-21 1-18-10-13-1-16-13-6-20-7-9-1-20 10-18Z" fill="#ffc64a"/><path d="M45 52c8 10 20 13 32 7" fill="none" stroke="#c27810" stroke-width="4" stroke-linecap="round"/><path d="M17 64c8-3 14 2 12 11-7 2-14-3-12-11Z" fill="#67aa91"/><path d="M94 78c3-8 6-11 14-11-1 9-5 12-14 11Z" fill="#7cacd8"/><path d="m22 27 5 3M88 8l-1 6" fill="none" stroke="#e5a541" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="warm-art-achievement" viewBox="0 0 120 100"><path d="M24 60C8 37 31 13 50 29c3-26 36-21 35-2 27-1 31 30 10 36-10 21-48 31-71-3Z" fill="#fbd487"/><path d="m45 53 12 10 24-28" fill="none" stroke="#8a5a16" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 18v9m-5-4h10M101 74v9m-5-4h10" fill="none" stroke="#ed915d" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="74" r="4" fill="#7eb5a1"/></symbol></defs></svg>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="#today" aria-label="此刻，返回今日">此刻</a>
+        <div class="topbar-tools">
+          <p id="today-date" class="app-date">今天</p>
+          <button id="open-settings" class="icon-button topbar-settings" data-panel="settings" aria-label="设置" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/></svg></button>
+        </div>
+      </header>
+
+      <section id="login-view" class="login-card" hidden>
+        <select aria-label="Language / 语言" id="login-language"><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+        <h1>欢迎回来</h1>
+        <p class="muted">输入访问码，查看你的记录。</p>
+        <form id="login-form" method="post" action="/api/login">
+          <label for="access-code">访问码</label>
+          <input id="access-code" name="accessCode" type="password" autocomplete="current-password" required>
+          <button class="button primary" type="submit">进入此刻</button>
+          <p id="login-error" class="form-error" role="alert"></p>
+        </form>
+
+      </section>
+
+      <div id="loading-view" class="loading-view connection-recovery-view" role="status"><p id="initial-connection-message">正在打开今天的记录…</p><div id="initial-connection-actions" class="connection-actions" hidden><button id="retry-initial-state" class="button primary" type="button">重新连接</button><button id="reload-page" class="text-button" type="button">重新加载页面</button></div><details id="initial-connection-details" class="connection-details" hidden><summary>连接信息</summary><dl id="initial-connection-info"></dl></details></div>
+
+      <div id="app-view" hidden>
+        <div id="connection-banner" class="notice warning" hidden><span id="connection-message"></span><button id="retry-mutation" class="text-button" type="button" hidden>重试确认</button><button id="retry-state" class="text-button" type="button" hidden>重新连接</button><button id="reload-app" class="text-button" type="button">重新加载页面</button><details id="connection-details" class="connection-details" hidden><summary>连接信息</summary><dl id="connection-info"></dl></details></div>
+        <div id="feedback" class="notice" role="status" hidden></div>
+
+        <main>
+          <section id="panel-today" class="panel" aria-labelledby="today-heading">
+            <div class="today-header">
+              <h1 id="today-heading">今天</h1>
+            </div>
+            <div class="today-welcome">
+              <div class="today-welcome-copy"><p id="today-encouragement" class="today-encouragement" hidden></p><p class="today-summary"><span id="today-duration">尚未计时</span><span aria-hidden="true"> · </span><span>已完成 <strong id="today-checkin-count">0</strong><span id="today-checkin-total">/ 0 件</span></span></p></div>
+              <svg class="warm-art today-warm-art" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="#warm-art-greeting"/></svg>
+            </div>
+            <section id="completion-recovery" class="completion-recovery" aria-labelledby="completion-recovery-heading" hidden><div class="section-title"><h2 id="completion-recovery-heading">待确认打卡</h2><span aria-hidden="true">◌</span></div><p class="micro">上次打卡结果还在确认。其他任务可以照常进行。</p><div id="completion-recovery-list"></div></section>
+            <section id="active-timer-card" class="timer-card" aria-labelledby="current-task" hidden><div class="timer-top"><span class="timer-kicker"><span id="timer-dot" class="live-dot running"></span><span id="timer-status">正在专注</span></span><span id="timer-day-total" class="timer-meta"></span></div><h2 id="current-task" tabindex="-1">正在进行的任务</h2><div class="timer-controls"><div id="timer-display" class="timer-display" aria-label="本段已用时间">00:00<span>:00</span></div></div><div class="timer-actions"><button id="stop-timer" class="button timer-button" type="button">结束计时</button><button id="complete-current-task" class="button timer-complete" type="button" hidden>完成任务</button></div><p id="timer-caption" class="timer-caption"></p><p id="timer-footnote" class="micro"></p><button id="correct-active-time" class="text-button timer-correction" type="button">修正本段时间</button></section>
+
+            <section id="today-first-project" class="first-project-card" aria-labelledby="first-project-heading" hidden>
+              <h2 id="first-project-heading">给一件重要的事留点时间</h2>
+              <p>从一件事开始，让每次投入都有积累。</p>
+              <button id="today-create-project" class="button primary" type="button">新建第一项任务</button>
+            </section>
+            <section id="today-targets" class="today-quota" aria-labelledby="targets-heading" hidden>
+              <div class="section-title"><h2 id="targets-heading">每日时间预算</h2><div class="quota-heading-actions"><span id="quota-target-count" class="quota-summary"></span><button class="text-button" type="button" data-open-projects>管理项目</button></div></div>
+              <div id="category-progress" class="category-progress"></div>
+            </section>
+            <section class="today-tasks" aria-labelledby="today-tasks-heading">
+              <div class="today-list-heading"><h2 id="today-tasks-heading" tabindex="-1">待办</h2><span id="today-task-number" class="today-task-number"></span><button id="today-add-task" class="small-button" type="button"><span aria-hidden="true">＋ </span>新任务</button></div>
+              <div class="today-plan-toolbar"><div class="segmented" role="group" aria-label="今日待办视图"><button type="button" data-today-view="list" aria-pressed="true">清单</button><button type="button" data-today-view="plan" aria-pressed="false">按时段</button></div><button id="edit-day-plan" class="text-button" type="button" hidden>编辑时段</button></div>
+              <div id="today-list-view">
+              <button id="today-all-projects" class="text-button" type="button" hidden>查看全部今日待办</button>
+              <div id="today-task-list" class="task-list"></div>
+              <div id="today-empty" class="empty-state today-empty" hidden><h3 id="today-empty-title">今天还没有待办</h3><p id="today-empty-copy">新建一件事，就可以开始计时或直接完成。</p><button id="today-empty-action" class="text-button" type="button" hidden>从任务库安排</button></div>
+              <details id="completed-tasks" class="completed-fold" hidden><summary><span>已完成 <strong id="completed-count">0</strong> 件</span><span aria-hidden="true">⌄</span></summary><div id="completed-task-list"></div></details>
+              </div>
+              <div id="today-plan-view" class="today-plan" hidden></div>
+            </section>
+
+          </section>
+
+          <section id="panel-library" class="panel" aria-labelledby="library-heading" hidden>
+            <div class="page-heading library-page-heading"><div><h1 id="library-heading">任务库</h1></div><button id="new-task" class="small-button" type="button">新任务</button></div>
+            <div class="library-tabs segmented" role="group" aria-label="任务库内容"><button class="selected" type="button" data-library-view="tasks" aria-pressed="true">任务</button><button type="button" data-library-view="projects" aria-pressed="false">项目</button></div>
+            <div id="library-tasks"><h2 id="tasks-heading" class="visually-hidden">任务</h2>
+              <div id="task-project-scope" class="task-project-scope" hidden><h2 id="task-project-name" tabindex="-1"></h2></div>
+              <label class="visually-hidden" for="task-search">搜索任务</label><input id="task-search" class="search-input" type="search" placeholder="搜索任务、备注或项目" autocomplete="off">
+              <div class="library-search-tools"><label class="library-filter-control"><span class="visually-hidden">任务状态</span><select id="task-status-filter"><option value="all">待办</option><option value="archived">归档</option><option value="deleted">回收站</option></select></label><label class="library-filter-control"><span class="visually-hidden">任务日期</span><select id="task-date-filter"><option value="all">全部日期</option><option value="today">今天</option><option value="tomorrow">明天</option><option value="next7">接下来 7 天</option><option value="overdue">已逾期</option><option value="undated">未安排</option><option value="date">选择日期…</option></select></label></div>
+              <label class="visually-hidden" for="task-filter-date">筛选指定日期</label><input id="task-filter-date" class="library-date-input" type="date" hidden>
+              <div class="library-filter-summary"><p id="task-list-note" class="micro list-note"></p><button id="clear-task-view" class="text-button" type="button" hidden>清除筛选</button></div><div id="task-list" class="task-list"></div><button id="show-more-tasks" class="text-button more-button" type="button" hidden>更多任务</button><div id="task-empty" class="empty-state" hidden><h3 id="task-empty-title">还没有任务</h3><p id="task-empty-copy">点右上角新建，先记下一件想做的事。</p></div>
+            </div>
+            <div id="library-projects" hidden><div class="section-title"><h2>项目</h2></div><div id="project-list"></div><div id="project-empty" class="empty-state" hidden><p>新建任务时，可以选择或创建项目。</p></div><details id="archived-projects" class="fold-card" hidden><summary><span>已归档项目</span><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div id="archived-project-list" class="fold-body"></div></details></div>
+            <details id="library-history" class="fold-card" data-page-title="完成记录"><summary><span>完成记录</span><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div class="fold-body"><label class="visually-hidden" for="history-search">搜索完成记录</label><input id="history-search" class="search-input" type="search" placeholder="搜索完成的任务或项目"><p id="history-note" class="micro"></p><div id="completion-history"></div><button id="show-more-history" class="text-button" type="button" hidden>更早的记录</button><div id="history-empty" class="empty-state" hidden><h3 id="history-empty-title">还没有完成记录</h3><p id="history-empty-copy">完成的任务会收在这里。</p><button id="clear-history-search" class="button secondary" type="button" hidden>清除搜索</button></div></div></details>
+          </section>
+          <section id="panel-review" class="panel review-compact" aria-labelledby="review-heading" hidden>
+            <div class="page-heading"><h1 id="review-heading">回顾</h1></div>
+            <div class="review-toolbar"><div class="segmented" role="group" aria-label="回顾周期"><button type="button" data-review-kind="week" aria-pressed="false">按周</button><button class="selected" type="button" data-review-kind="day" aria-pressed="true">按日</button></div><label class="visually-hidden" for="review-date">选择回顾日期</label><input id="review-date" type="date" required></div>
+            <div class="review-period-navigation" role="group" aria-label="相邻周期"><button id="review-previous-period" class="text-button" type="button">‹ 上一天</button><button id="review-next-period" class="text-button" type="button" disabled>下一天 ›</button></div>
+            <p id="review-period" class="micro period-note"></p>
+            <p id="analytics-status" class="micro" role="status"></p>
+            <p id="review-status" class="micro review-source-note"></p>
+            <div id="analytics-result"></div>
+            <p id="review-state-note" class="micro review-state-note" role="status" hidden></p>
+
+            <p id="review-coverage-note" class="micro review-records-note" hidden></p>
+            <details id="records-details" class="fold-card" data-page-title="补录与修正"><summary><span>补录与修正</span><small id="records-period-label" class="navigation-value">当天记录</small><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div class="fold-body"><div class="section-title"><div><p id="records-scope" class="micro">全部计时记录</p><button id="records-show-all" class="text-button" type="button" hidden>查看全部记录</button></div><div class="record-toolbar"><button id="add-time-record" class="small-button" type="button">补录用时</button><button id="refresh-records" class="text-button" type="button">刷新</button></div></div><div id="record-list"></div><div id="records-empty" class="empty-state" hidden><p id="records-empty-copy">还没有记录，开始一段专注试试。</p></div></div></details>
+          </section>
+
+          <section id="panel-settings" class="panel" aria-labelledby="settings-heading" hidden>
+            <div class="page-heading"><h1 id="settings-heading">设置</h1></div>
+            <div class="settings-group owner-preferences">
+              <label for="interface-language">Language / 语言</label>
+              <select id="interface-language"><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+              <label for="interface-timezone">时区</label>
+              <select id="interface-timezone"></select>
+            </div>
+            <div class="settings-group" aria-label="日常安排">
+            <details id="notification-settings-details" class="fold-card settings-section" data-page-title="通知"><summary><span id="push-heading">通知</span><span id="push-badge" class="status-badge">未开启</span><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div class="fold-body">
+              <p class="muted">每日时间预算达标、未达标，以及任务到点时提醒。</p>
+              <div id="install-guide" class="install-guide" hidden><strong>在 iPhone 上，先添加到主屏幕</strong><ol><li>在 Safari 打开此页面，轻点“分享”。</li><li>选择“添加到主屏幕”。</li><li>从主屏幕打开“此刻”，再开启通知。</li></ol><p class="micro">需要 iOS 16.4 或更新版本。</p></div>
+              <p id="push-explanation" class="micro"></p>
+              <button id="enable-push" class="button primary" type="button">开启通知</button>
+            </div></details>
+
+<details id="rhythm-settings-details" data-page-title="每日预算提醒" class="fold-card settings-section"><summary><span id="rhythm-heading">每日预算提醒<small id="rhythm-settings-summary"></small></span><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div class="fold-body"><form id="settings-form"><div class="form-columns"><div><label for="quota-deadline">预算达标时间</label><input id="quota-deadline" type="time" value="21:00" required></div><div><label for="reminder-time">未达预算时提醒</label><input id="reminder-time" type="time" value="20:00" required></div></div><p class="micro">每天重复，全部达标则不提醒。</p><button class="button secondary" type="submit">保存提醒时间</button></form></div></details>
+<details id="review-settings-details" data-page-title="复盘时间" class="fold-card settings-section"><summary><span id="review-schedule-heading">复盘时间<small id="review-settings-summary"></small></span><span class="fold-arrow" aria-hidden="true">⌄</span></summary><div class="fold-body"><p class="muted">按设定时间，自动生成每日和每周回顾。</p><form id="review-settings-form"><div class="form-columns"><div><label for="daily-review-time">日复盘</label><input id="daily-review-time" type="time" value="22:00" required></div><div><label for="weekly-review-time">周复盘</label><input id="weekly-review-time" type="time" value="22:00" required></div></div><label for="week-start">每周从哪天开始</label><select id="week-start"><option value="7">星期日</option><option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option><option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option></select><p id="review-schedule-summary" class="micro" aria-live="polite"></p><p id="review-schedule-next" class="micro"></p><p id="review-schedule-edit-note" class="micro" role="status">每个自然周可修改一次，周一恢复修改机会。</p><button id="save-review-settings" class="button secondary" type="submit">保存复盘时间</button></form></div></details>
+</div>
+<div class="settings-group" aria-label="记录">
+            <button id="export-data" class="settings-link" type="button">导出全部记录<span aria-hidden="true">›</span></button>
+            </div>
+            <button id="sign-out" class="button secondary" type="button">退出登录</button>
+            <footer class="settings-footer">此刻</footer>
+          </section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要导航"><button class="nav-item active" type="button" data-panel="today" aria-current="page"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></svg><span>今日</span></button><button class="nav-item" type="button" data-panel="review"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10m7 10V4m7 16v-7"/><path d="M3 20h18"/></svg><span>回顾</span></button><button class="nav-item" type="button" data-panel="library"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>任务库</span></button></nav>
+      </div>
+    </div>
+    <dialog id="day-plan-editor" class="editor-dialog day-plan-editor" aria-labelledby="day-plan-heading">
+      <div class="form-heading"><h2 id="day-plan-heading">安排今天的时段</h2><button id="close-day-plan" class="icon-button" type="button" aria-label="关闭时段编辑">×</button></div>
+      <p class="day-plan-help">拖动任务到时段，也可以先选任务，再点时段。</p>
+      <div class="day-plan-editor-grid">
+        <section class="day-plan-column" aria-labelledby="day-plan-tasks-heading"><h3 id="day-plan-tasks-heading">今日任务</h3><div id="day-plan-task-pool" class="day-plan-scroll"></div></section>
+        <section class="day-plan-column" aria-labelledby="day-plan-slots-heading"><div class="plan-column-heading"><h3 id="day-plan-slots-heading">时段</h3><button type="button" class="text-button" id="open-plan-hours">时段设置</button></div><div id="day-plan-slots" class="day-plan-scroll"></div></section>
+      </div>
+      <p id="day-plan-status" class="micro" role="status"></p>
+      <div class="day-plan-footer"><button id="reload-day-plan" class="text-button" type="button" hidden>载入最新安排</button><button id="save-day-plan" class="button primary" type="button">保存时段</button></div>
+    </dialog>
+    <dialog id="plan-hours-editor" class="editor-dialog" aria-labelledby="plan-hours-title">
+      <div class="form-heading"><h2 id="plan-hours-title">每日时段</h2><button type="button" id="cancel-plan-hours" aria-label="取消" class="icon-button">×</button></div>
+      <p class="day-plan-help" id="hours-hint">先选类型，再点小时。再点一次取消。保存时段后每天沿用。</p>
+      <div id="hour-kinds" role="group" aria-label="时段类型">
+        <button type="button" data-hour-kind="short" class="slot-short">短任务</button>
+        <button type="button" data-hour-kind="long" class="slot-long">长任务</button>
+        <button type="button" data-hour-kind="rest" class="slot-rest">休息</button>
+      </div>
+      <div id="plan-hours-grid" role="group" aria-labelledby="plan-hours-title" aria-describedby="hours-hint"></div>
+      <div class="day-plan-footer"><button type="button" class="text-button" id="reset-plan-hours">恢复默认</button><button type="button" class="button primary" id="apply-plan-hours">返回安排</button></div>
+    </dialog>
+    <dialog id="task-editor" class="editor-dialog" aria-labelledby="task-editor-title"><form id="task-edit-form">
+      <div class="form-heading"><h2 id="task-editor-title">新建一件事</h2><button id="close-task-editor" class="icon-button" type="button" aria-label="关闭任务设置">×</button></div>
+      <div id="task-draft-notice" class="planning-shortcuts" hidden><span id="task-draft-status" class="micro" role="status"></span><button id="discard-task-draft" class="text-button danger" type="button">放弃草稿</button></div>
+      <label id="edit-title-label" for="edit-title"><span class="required-star" aria-hidden="true">*</span><span id="edit-title-copy">任务名称</span></label><input id="edit-title" maxlength="500" placeholder="想做什么？" required>
+      <div id="edit-new-context" hidden>
+        <p id="edit-new-date-label" class="task-date-label">日期</p>
+        <div class="new-repeat-options task-date-options" role="group" aria-labelledby="edit-new-date-label">
+          <button id="edit-date-today" class="small-button" type="button" aria-pressed="true">今日</button>
+          <button id="edit-date-tomorrow" class="small-button" type="button" aria-pressed="false">明日</button>
+          <button id="edit-new-date" class="small-button" type="button" aria-haspopup="dialog" aria-describedby="edit-date-selection">改日期</button>
+        </div>
+        <p id="edit-date-selection" class="micro task-date-selection" aria-live="polite" hidden></p>
+      </div>
+      <div id="edit-native-fields">
+        <div id="edit-schedule-fields" class="form-columns"><div id="edit-date-field"><label id="edit-date-label" for="edit-date">日期</label><input id="edit-date" type="date"><button id="edit-reschedule" class="text-button" type="button" hidden>调整日期</button></div><div id="edit-repeat-select-field" hidden><label for="edit-schedule">重复</label><select id="edit-schedule"><option value="date">不重复</option><option value="daily">每天</option><option value="weekdays">工作日</option><option value="weekly">每周</option><optgroup label="其他规则"><option value="monthly">每月</option><option value="yearly">每年</option><option value="custom">自定义间隔</option></optgroup><option value="legacy-daily" hidden>每天（原有规则）</option></select></div></div>
+      <div id="edit-repeat-choices"><label id="edit-repeat-label">重复</label><div id="edit-new-repeat" class="new-repeat-options repeat-options" role="group" aria-labelledby="edit-repeat-label"><button type="button" class="small-button" data-new-repeat="date" aria-pressed="true">仅这次</button><button type="button" class="small-button" data-new-repeat="daily" aria-pressed="false">每天</button><button type="button" class="small-button" data-new-repeat="weekdays" aria-pressed="false">工作日</button><button type="button" class="small-button" data-new-repeat="weekly" aria-pressed="false">每周</button><button type="button" class="small-button" data-new-repeat="monthly" aria-pressed="false">每月</button><button id="edit-repeat-more" type="button" class="small-button" data-new-repeat="other" aria-expanded="false" aria-controls="edit-repeat-extra">更多</button></div><div id="edit-repeat-extra" class="new-repeat-options" hidden><button type="button" class="small-button" data-new-repeat="yearly" aria-pressed="false">每年</button><button type="button" class="small-button" data-new-repeat="custom" aria-pressed="false">自定义间隔</button></div></div>
+        <div id="edit-recurrence-fields" class="recurrence-fields" hidden>
+          <div id="edit-interval-fields" class="inline-field"><label for="edit-interval">每隔</label><input id="edit-interval" type="number" min="1" max="365" value="1"><select id="edit-frequency" aria-label="重复间隔单位"><option value="day">天</option><option value="week">周</option><option value="month">个月</option><option value="year">年</option></select></div>
+          <fieldset id="edit-weekdays"><legend>每周哪几天</legend><div class="weekday-options"><label><input type="checkbox" value="1" data-weekday><span>一</span></label><label><input type="checkbox" value="2" data-weekday><span>二</span></label><label><input type="checkbox" value="3" data-weekday><span>三</span></label><label><input type="checkbox" value="4" data-weekday><span>四</span></label><label><input type="checkbox" value="5" data-weekday><span>五</span></label><label><input type="checkbox" value="6" data-weekday><span>六</span></label><label><input type="checkbox" value="7" data-weekday><span>日</span></label></div></fieldset>
+          <div id="edit-month-fields"><label for="edit-month-pattern">每月哪一天</label><select id="edit-month-pattern"><option value="date">开始日期的几号</option><option value="last-day">每月最后一天</option><option value="nth-weekday">第几个星期几</option></select><div id="edit-nth-fields" class="form-columns" hidden><div><label for="edit-ordinal">第几个</label><select id="edit-ordinal"><option value="1">第一个</option><option value="2">第二个</option><option value="3">第三个</option><option value="4">第四个</option><option value="5">第五个</option><option value="-1">最后一个</option></select></div><div><label for="edit-month-weekday">星期几</label><select id="edit-month-weekday"><option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option><option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option><option value="7">星期日</option></select></div></div></div>
+          <details id="edit-rule-details" data-form-inline class="form-details"><summary>更多规则 <span id="edit-rule-summary" class="option-summary"></span></summary>
+          <div class="form-columns"><div><label for="edit-basis">下次日期依据</label><select id="edit-basis"><option value="schedule">按原定日期</option><option value="completion">完成后再隔一段时间</option></select></div><div><label for="edit-end-date">重复到哪天</label><input id="edit-end-date" type="date"></div></div>
+          <p id="edit-recurrence-note" class="micro">完成后自动安排下一次；每次完成和计时各自保留。</p>
+        </details></div>
+        <label id="edit-project-label" for="edit-project">项目</label><select id="edit-project" aria-describedby="edit-project-note"><option value="" disabled hidden>选择项目</option></select><p id="edit-project-note" class="micro"></p>
+      </div>
+      <details id="edit-notes-fold" class="form-details notes-always-open" open><summary>备注 <span id="edit-notes-summary" class="option-summary"></span></summary><section class="task-note-editor"><label for="edit-notes">备注</label><textarea id="edit-notes" aria-label="备注" maxlength="5000" rows="4" placeholder="为什么想做这件事？准备怎么开始？&#10;也可以记下灵感、参考资料，或任何想留给自己的信息。"></textarea></section></details>
+    </form>
+      <section id="task-discussion" class="task-discussion" hidden><details id="task-comments-fold" data-page-title="进展记录" data-form-inline class="form-details" open><summary>进展记录 <span id="task-comment-count"></span></summary><p id="task-comment-status" class="micro" role="status"></p><form id="task-comment-form"><label id="task-comment-label" for="task-comment-text">记一条进展</label><textarea id="task-comment-text" maxlength="5000" rows="3" placeholder="做成了什么？" required></textarea><div class="button-pair"><button id="save-task-comment" class="small-button" type="submit">添加记录</button><button id="cancel-task-comment" class="text-button" type="button" hidden>取消编辑</button></div><p id="task-comment-error" class="form-error" role="alert"></p></form><div id="task-comment-list"></div></details></section>
+      <details id="edit-time-details" data-page-title="时刻与提醒" class="form-details">
+        <summary>时刻与提醒 <span id="edit-time-summary" class="option-summary"></span></summary>
+        <label for="edit-due-time">安排时刻</label>
+        <input id="edit-due-time" type="time" form="task-edit-form">
+        <label for="edit-reminder">任务提醒</label>
+        <select id="edit-reminder" aria-describedby="edit-reminder-note" form="task-edit-form">
+          <option value="">不提醒</option>
+          <option value="5">提前 5 分钟</option>
+          <option value="10">提前 10 分钟</option>
+          <option value="15">提前 15 分钟</option>
+          <option value="30">提前 30 分钟</option>
+          <option id="edit-reminder-existing" value="existing" hidden>沿用原提醒</option>
+        </select>
+        <p id="edit-reminder-note" class="micro"></p>
+        <button class="button primary" type="submit" form="task-edit-form">保存</button>
+        <p id="edit-time-error" class="form-error" role="alert"></p>
+      </details>
+      <p id="edit-error" class="form-error" role="alert"></p>
+      <div class="task-detail-utilities"><button id="task-add-time" class="task-utility-row" type="button" hidden>补录用时<span aria-hidden="true">›</span></button></div>
+      <div id="task-editor-actions" class="editor-task-actions" hidden><button id="archive-task" class="text-button" type="button" hidden>恢复任务</button><button id="delete-task" class="text-button danger" type="button">移入回收站</button><p id="task-actions-error" class="form-error" role="alert"></p></div>
+      <footer class="task-editor-footer"><button id="save-task" class="button primary" type="submit" form="task-edit-form">保存任务</button></footer>
+    </dialog>
+    <dialog id="session-editor" class="editor-dialog session-editor" aria-labelledby="session-editor-title"><form id="session-form">
+      <div class="form-heading"><h2 id="session-editor-title">补录用时</h2><button id="close-session-editor" class="icon-button" type="button" aria-label="关闭计时编辑">×</button></div>
+      <p id="session-attribution" class="session-attribution" hidden></p>
+      <div id="session-task-field"><label for="session-task">任务</label><select id="session-task" required></select><p id="session-task-note" class="micro"></p></div>
+      <fieldset class="session-clock" id="session-start-field"><legend>实际开始时间</legend><div class="session-clock-fields">
+        <label><span>日期</span><input id="session-start-date" type="date" required></label>
+        <label><span>小时</span><select id="session-start-hour" required></select></label>
+        <label><span>分钟</span><select id="session-start-minute" required></select></label>
+      </div></fieldset>
+      <label id="session-running-field" class="session-running-choice" hidden><input id="session-running" type="checkbox"><span>仍在计时，继续这一段</span></label>
+      <fieldset class="session-clock" id="session-end-field"><legend>实际结束时间</legend><div class="session-clock-fields">
+        <label><span>日期</span><input id="session-end-date" type="date" required></label>
+        <label><span>小时</span><select id="session-end-hour" required></select></label>
+        <label><span>分钟</span><select id="session-end-minute" required></select></label>
+      </div></fieldset>
+      <p id="session-timezone" class="micro">Asia/Shanghai</p><button id="save-session" class="button primary" type="submit">保存补录</button><p id="session-error" class="form-error" role="alert"></p>
+      <details id="session-more" class="form-details"><summary>项目与说明</summary><label for="session-category">计入项目</label><select id="session-category"><option value="">不计入项目</option></select><p id="session-category-note" class="micro"></p><label for="session-reason">补录或修正原因（可选）</label><textarea id="session-reason" maxlength="500" rows="2" placeholder="例如：忘记点开始"></textarea><p id="session-time-note" class="micro">单段最多 7 天，不能晚于当前时间，也不能与其他记录重叠。</p><p class="micro">补录或修正会更新实际投入与预算进度。已保存复盘保持原样。</p></details>
+    </form><details id="session-audit" class="form-details" hidden><summary>修改记录</summary><p class="micro">保留最近 100 条。</p><div id="session-audit-list"></div></details></dialog>
+    <dialog id="reschedule-editor" class="editor-dialog compact-dialog" aria-labelledby="reschedule-title"><form id="reschedule-form"><div class="form-heading"><h2 id="reschedule-title">调整日期</h2><button id="close-reschedule" class="icon-button" type="button" aria-label="关闭日期调整">×</button></div><p id="reschedule-note" class="micro">只移动本次日期，循环和计时保留。</p><div class="planning-shortcuts"><button data-reschedule-preset="today" class="small-button" type="button">今天</button><button data-reschedule-preset="tomorrow" class="small-button" type="button">明天</button></div><label for="reschedule-date">选日期</label><input id="reschedule-date" type="date" required><button class="button primary" type="submit">确认调整日期</button><p id="reschedule-error" class="form-error" role="alert"></p></form></dialog>
+    <dialog id="project-editor" class="editor-dialog" aria-labelledby="project-editor-title"><form id="project-form"><div class="form-heading"><h2 id="project-editor-title">新建项目</h2><button id="close-project-editor" class="icon-button" type="button" aria-label="关闭项目设置">×</button></div><label id="project-name-label" for="project-name">项目名称</label><input id="project-name" maxlength="100" placeholder="比如：阅读、运动、论文研究" required><label for="project-quota">每天想投入多久？</label><p id="project-quota-help" class="micro">时间预算，留空也可以。</p>
+      <div class="project-budget-options" role="group" aria-label="每日时间预算快捷选项">
+        <button class="small-button" type="button" data-budget-minutes="15" aria-pressed="false">15 分钟</button>
+        <button class="small-button" type="button" data-budget-minutes="30" aria-pressed="false">30 分钟</button>
+        <button class="small-button" type="button" data-budget-minutes="60" aria-pressed="false">60 分钟</button>
+        <button class="small-button" type="button" data-budget-minutes="custom" aria-pressed="false">自定义</button>
+      </div>
+      <div class="unit-input"><input id="project-quota" type="number" inputmode="decimal" min="0.25" max="1440" step="any" placeholder="不设预算" aria-describedby="project-quota-help"><span>分钟</span></div><button class="button primary" type="submit">保存项目</button><div id="project-actions" class="project-editor-actions" hidden><button id="archive-project" class="text-button" type="button" hidden>归档项目</button></div><p id="project-error" class="form-error" role="alert"></p></form></dialog>
+    <dialog id="morning-review-dialog" class="editor-dialog morning-review-dialog" aria-labelledby="morning-review-heading" aria-describedby="morning-review-date">
+      <div class="form-heading"><h2 id="morning-review-heading">昨天的收获</h2><button id="close-morning-review" class="icon-button" type="button" aria-label="关闭昨日复盘">×</button></div>
+      <p id="morning-review-date" class="morning-review-date"></p>
+      <svg class="warm-art morning-warm-art" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="#warm-art-greeting"/></svg><div class="morning-review-content">
+        <section aria-labelledby="morning-strength-heading"><h3 id="morning-strength-heading" class="visually-hidden">昨日投入与收获</h3><p id="morning-review-strength"></p><p id="morning-review-progress" class="morning-review-progress" hidden></p></section>
+        <button id="morning-review-advice" class="text-button morning-review-advice" type="button" hidden><span id="morning-adjustment-label">一个小建议</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+      <div class="morning-review-actions"><button id="morning-review-start" class="button primary" type="button">开始今天</button><button id="morning-review-full" class="text-button" type="button">查看昨日记录<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button></div>
+    </dialog>
+    <dialog id="overdue-dialog" class="editor-dialog overdue-dialog" aria-labelledby="overdue-heading" aria-describedby="overdue-copy"><div class="form-heading"><h2 id="overdue-heading">逾期待办</h2><button id="close-overdue" class="icon-button" type="button" aria-label="暂时保留逾期任务">×</button></div><p id="overdue-copy" class="muted"></p><ul id="overdue-list" class="overdue-list"></ul><p id="overdue-error" class="form-error" role="alert"></p><div class="overdue-actions"><button id="overdue-confirm" class="button primary" type="button">移到今天</button><button id="overdue-keep" class="button secondary" type="button">暂时保留</button></div></dialog>
+    <dialog id="reminder-push-dialog" class="editor-dialog reminder-push-dialog" aria-labelledby="reminder-push-title" aria-describedby="reminder-push-copy">
+      <h2 id="reminder-push-title">任务提醒已保存</h2>
+      <p id="reminder-push-copy"></p>
+      <div id="reminder-push-install" class="install-guide" hidden>
+        <strong>在 iPhone 上，先添加到主屏幕</strong>
+        <ol>
+          <li>在 Safari 打开此页面，轻点“分享”。</li>
+          <li>选择“添加到主屏幕”。</li>
+          <li>从主屏幕打开“此刻”，进入「设置 → 通知」开启。</li>
+        </ol>
+      </div>
+      <form method="dialog" class="reminder-push-actions">
+        <button id="reminder-push-enable" class="button primary" type="button" hidden>开启通知</button>
+        <button class="button secondary" type="submit" autofocus>稍后再说</button>
+      </form>
+    </dialog>
+    <dialog id="review-action-dialog" class="editor-dialog" aria-labelledby="review-action-title"><div class="form-heading"><h2 id="review-action-title">完整建议</h2><button id="close-review-action" class="icon-button" type="button" aria-label="关闭完整建议">×</button></div><p id="review-action-full"></p></dialog>
+    <div id="celebration" class="celebration" role="status" hidden><svg class="celebration-check warm-art" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="#warm-art-achievement"/></svg><div><strong id="celebration-title">已完成</strong><p id="celebration-copy"></p><p id="celebration-error" role="alert" hidden></p></div><button id="celebration-undo" class="text-button" type="button" hidden>撤销</button><button id="celebration-add-progress" class="text-button" type="button" hidden>记一句进展</button><button id="celebration-edit-time" class="text-button" type="button" hidden>修正时间</button><button id="close-celebration" class="icon-button" type="button" aria-label="关闭完成提示">×</button></div>
+    <!-- DATE_PICKER_COMPONENT_START -->
+    <dialog id="date-picker-dialog" class="editor-dialog date-picker-dialog" aria-labelledby="date-picker-title">
+      <div class="date-picker-heading"><h2 id="date-picker-title">选择日期</h2><button id="date-picker-close" class="icon-button" type="button" aria-label="取消日期选择">×</button></div>
+      <div class="date-picker-navigation">
+        <button id="date-picker-prev" class="icon-button" type="button" aria-label="上个月">‹</button>
+        <div class="date-picker-jump"><label class="visually-hidden" for="date-picker-year">年份</label><input id="date-picker-year" type="number" inputmode="numeric" min="1" max="9999" step="1" autocomplete="off"><label class="visually-hidden" for="date-picker-month">月份</label><select id="date-picker-month"><option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option><option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option><option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option><option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option></select></div>
+        <button id="date-picker-next" class="icon-button" type="button" aria-label="下个月">›</button>
+      </div>
+      <p id="date-picker-month-label" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+      <table id="date-picker-grid" class="date-picker-grid" role="grid" aria-labelledby="date-picker-month-label"></table>
+      <div class="date-picker-footer"><button id="date-picker-clear" class="text-button" type="button" hidden>清除日期</button><button id="date-picker-today" class="text-button" type="button">今天</button></div>
+    </dialog>
+    <!-- DATE_PICKER_COMPONENT_END -->
+    <noscript><p class="noscript-message">请开启 JavaScript，以使用此刻。</p></noscript>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+name: "Design a workflow · 共创一个用法"
+description: "Show us a routine that needs more support. 描述你的日常使用场景。"
+body:
+  - type: markdown
+    attributes:
+      value: "Use made-up tasks. 公开讨论请用虚构任务，不要粘贴个人记录或密钥。"
+  - type: textarea
+    id: day
+    attributes:
+      label: "Walk us through a day · 通常怎样安排这件事"
+      placeholder: "I practice the same piece twice a day…"
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: "What’s missing, and what would it help you decide? · 哪一步不方便，改完能帮你做什么决定"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "A small change you’d try · 你想尝试的改动"
