@@ -1,8 +1,8 @@
 # This Moment · 此刻
 
-[中文](README.zh-CN.md) · [Use on your phone](#use-on-your-phone) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md)
+[中文](README.zh-CN.md) · [Use on this device](#use-on-your-phone) · [Deploy your own](#deploy-your-own) · [Contribute](CONTRIBUTING.md)
 
-**See your progress before you check off a task.** This Moment is a self-hosted time planner. Set a daily budget for a project, time individual tasks, and see where your hours went.
+**See your progress before you check off a task.** This Moment is a daily planner you can use on one device or host yourself. Set a daily budget for a project, time individual tasks, and see where your hours went.
 
 Say you set aside an hour to write. You spend 15 minutes outlining and 30 minutes drafting. The draft is still open, and you’ve already put **45 of 60 minutes (75%)** into writing.
 
@@ -16,11 +16,21 @@ Say you set aside an hour to write. You spend 15 minutes outlining and 30 minute
 
 ## Start with one project
 
-- **Set a budget.** In Today → New task, create a project. All tasks in that project share its daily time budget.
+- **Set a budget.** Open Today and add your first task. Choose a project or create one. All tasks in that project share its daily time budget.
 - **Plan your day.** Work from a list or place a task in multiple time blocks. All 24 hours start unassigned. In Time blocks → Edit plan → Customize, mark hours for short tasks, long tasks or rest. Save the plan to reuse those preferences each day.
 - **Track your time.** Stop the timer for a break. Check off the task when you finish. Review daily or weekly totals and add or correct missed time.
 
 ## Use on your phone
+
+**On this device** · No sign-in. Open the static site once while online. When Settings shows **Ready offline**, you can plan, time tasks and review your day or week without a connection. On iPhone, add the site to your Home Screen from Safari and start from that icon.
+
+Records stay in this browser or installed app. Use **Settings → Export backup** before clearing site data or changing devices. **Restore backup** accepts local backups only and replaces the current journal after confirmation. This version has no device sync, background reminders or AI service.
+
+[Preview the local version](#run-locally) · [Host the static files](docs/hosting.md#static-site)
+
+## Deploy your own
+
+**Private server** · Use the same journal across devices with a personal access code. Supports optional reminders. Requires an internet connection.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/helen-bird/this-moment)
 
@@ -30,10 +40,16 @@ Your journal lives in your own Cloudflare account. AI is off by default. Enablin
 
 ## Run locally
 
-With Node.js 24 and npm installed, run these commands in the project directory.
+With Node.js 24 and npm installed, run these commands in the project directory to try the local version.
 
 ```sh
 npm ci
+npm run dev:local
+```
+
+Open the address printed in the terminal. To test the private server instead, run these commands after installing dependencies.
+
+```sh
 npm run setup
 npm run dev
 ```

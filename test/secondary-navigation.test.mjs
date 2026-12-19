@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 // Execute the shipping navigation and filter handlers. The adapter models DOM
@@ -106,7 +106,7 @@ function harness() {
     addEventListener(type, handler) { (windowHandlers[type] ||= []).push(handler); } };
   let renders = 0, resultClicks = 0;
   resultAction.addEventListener('click', () => resultClicks++);
-  const context = vm.createContext({ ...browserHelpers,  $, document, window, history, location, activePanel: 'today', state: null, insightRequest: null,
+  const context = browserContext({ ...browserHelpers,  $, document, window, history, location, activePanel: 'today', state: null, insightRequest: null,
     taskFilter: 'all', taskDateFilter: 'all', taskFilterDate: '', taskLimit: 50, batchMode: false, batchTaskIds: new Set(), renderTasks() { renders++; }, renderControls() {}, renderRecords() {}, loadAnalytics() {}, refreshOwnSubscription() {},
     navigator: { onLine: true }, pendingMutation: null, busy: false, fetching: false, connected: true,
     feedbackTimeout: null, clearTimeout() {}, setTimeout() {}, sendPendingMutation() { context.retried = context.pendingMutation; },

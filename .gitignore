@@ -17,3 +17,7 @@ exports/
 time-records*.json
 this-moment-time-records*.json
 此刻-时间记录*.json
+
+dist-local/
+this-moment-backup*.json
+此刻-本机备份*.json

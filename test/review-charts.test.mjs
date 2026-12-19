@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 
 const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const shell = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -24,7 +24,7 @@ function harness(extra = {}) {
       replaceChildren() { this.innerHTML = ''; }, showModal() { this.open = true; } });
     return nodes.get(id);
   };
-  const context = vm.createContext({ ...browserHelpers,  $: node, reviewKind: 'week', reviewDate: '', reviewDateExplicit: false,
+  const context = browserContext({ ...browserHelpers,  $: node, reviewKind: 'week', reviewDate: '', reviewDateExplicit: false,
     analytics: null, reviewBundle: null, reviewReadError: '', analyticsFetchedAt: 0,
     analyticsLoading: false, analyticsSequence: 0, reviewLoadingKey: '', reviewBundles: new Map(),
     legacyReviewRequests: [], observingLegacyReview: false, LEGACY_REVIEW_KEY: 'legacy-key',
@@ -315,7 +315,7 @@ test('review schedule changes honor server cooldown while quota reminders remain
     if (!nodes.has(id)) nodes.set(id, { value: '', dataset: {}, handlers: {}, addEventListener(name, callback) { this.handlers[name] = callback; } });
     return nodes.get(id);
   };
-  const context = vm.createContext({ ...browserHelpers,  $: node, now: () => now, state: { reviewSchedule: { editableAt: now + day } },
+  const context = browserContext({ ...browserHelpers,  $: node, now: () => now, state: { reviewSchedule: { editableAt: now + day } },
     feedback: message => notices.push(message), activePanel: 'settings', renderSettings() {}, renderControls() {}, loadAnalytics() {},
     mutate: async (path, body) => { calls.push({ path, body: JSON.parse(JSON.stringify(body)) }); return true; } });
   vm.runInContext(section('  $("review-settings-form").addEventListener(', '  document.querySelectorAll("[data-review-kind]").forEach('), context);

@@ -1,3 +1,5 @@
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import '../public/calendar.js';
 
 const calendar = globalThis.ThisMomentCalendar;
@@ -21,3 +23,13 @@ export const browserHelpers = {
   localizedDate: day => day,
   authenticationReady: true,
 };
+
+// Extracted UI functions must evaluate availability inside the same realm
+// as their simulated navigator (including changes during a test).
+const connectivity = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
+  .match(/^  const isOffline = .*;$/m)[0];
+export function browserContext(globals) {
+  const context = vm.createContext(globals);
+  vm.runInContext(connectivity, context);
+  return context;
+}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 
 // Exercise the shipping toast and event handlers with confirmed synthetic state.
 // This models ownership, inert/focus and the existing same-request mutation
@@ -85,7 +85,7 @@ function harness(extra = {}) {
   const undo = add('button', 'celebration-undo', notice), close = add('button', 'close-celebration', notice);
   add('p', 'feedback', panel);
   let timerId = 0, mutationOutcome = 'success', finishResponse = null;
-  const context = vm.createContext({
+  const context = browserContext({
     ...browserHelpers,
     document, navigator: { onLine: true }, activePanel: 'today', celebrationTimeout: null, celebrationCompletion: null,
     celebrationReturnFocus: null, celebrationInteracting: false, connected: true, busy: false, pendingMutation: null,

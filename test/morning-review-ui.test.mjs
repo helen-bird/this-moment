@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 
 // Runs the shipping first-open controller with frozen synthetic report packages.
 // This is isolated behavior evidence, not browser/iPhone or production proof.
@@ -62,7 +62,7 @@ function harness({ storage = new Map(), storageFails = false, response = bundle(
   document.querySelectorAll = selector => selector === '[data-review-kind]' ? [node('day-button'), node('week-button')] : [...nodes.values()].filter(value => value.matches(selector));
   node('day-button').dataset.reviewKind = 'day'; node('week-button').dataset.reviewKind = 'week';
   let nextResponse = response;
-  const context = vm.createContext({
+  const context = browserContext({
     ...browserHelpers,
     $, document, navigator: { onLine: true }, localStorage: {
       getItem(key) { if (storageFails) throw Error('Synthetic storage unavailable'); return storage.get(key) ?? null; },

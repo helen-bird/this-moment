@@ -11,6 +11,8 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "wrangler dev --local --ip 127.0.0.1",
+    "build:local": "node scripts/build-local.mjs",
+    "dev:local": "node scripts/serve-local.mjs",
     "test": "node --test test/*.test.mjs",
     "check": "node scripts/check.mjs",
     "build": "wrangler deploy --dry-run --outdir dist",

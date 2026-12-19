@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -32,7 +32,7 @@ function harness({ server = fixture(), pending = null, clock = NOW } = {}) {
   let authoritative = plain(server), requestNumber = 0, calls = 0, commits = 0;
   let beforePost = null, afterCommit = null;
   const attempts = [], stored = [], messages = [], receipts = [];
-  const context = vm.createContext({ ...browserHelpers,  state: plain(publicState(authoritative, clock)), clock,
+  const context = browserContext({ ...browserHelpers,  state: plain(publicState(authoritative, clock)), clock,
     navigator: { onLine: true }, busy: false, connected: true, pendingMutation: pending && plain(pending),
     PENDING_KEY: 'synthetic-timer-pending', AbortController, setTimeout, clearTimeout,
     localDate: () => day(context.clock),

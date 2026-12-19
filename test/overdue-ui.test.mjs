@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 import { initialState, normalizeState, applyAction } from '../src/core.js';
 
 // Execute the shipping rollover controller with confirmed synthetic records.
@@ -84,7 +84,7 @@ function harness({ tasks = [task()], checkins = [], storage = new Map(), storage
   let outcome = 'success', outcomeAt = null, appliedBeforeLoss = false, heldResponse = null, sequence = 0, onApplied = null, reads = 0;
   const state = normalizeState({ ...initialState(), tasks, checkins, revision: 7, ...stateExtra }, NOW);
   state.serverNow = NOW;
-  const context = vm.createContext({
+  const context = browserContext({
     ...browserHelpers,
     state, $: node, document, localStorage, window: { localStorage, addEventListener() {} }, navigator: { onLine: true },
     clock: NOW, now: () => context.clock,

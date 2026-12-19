@@ -3,6 +3,11 @@
   "use strict";
 
   const english = Object.freeze({
+    "此刻-本机备份-{0}.json": "this-moment-backup-{0}.json",
+    "本机版不支持此操作。": "This action is unavailable in local mode.",
+    "本机记录已在其他页面恢复，请重新加载。": "A backup was restored in another tab. Reload to see the restored records.",
+    "记录已变化，请核对后重新选择备份。": "Your records changed. Review them and select the backup again.",
+    "无法读取本机记录，请重新加载。": "Local records are unavailable. Reload this page.",
     "{0} 分": "{0} min",
     "{0}分{1}秒": "{0}m {1}s",
     "本周 {0}": "Week {0}",
@@ -1024,7 +1029,7 @@
     language = next;
     document.documentElement.lang = language === "en" ? "en" : "zh-CN";
     document.querySelector?.('link[rel="manifest"]')?.setAttribute("href",
-      language === "en" ? "/manifest.en.webmanifest" : "/manifest.webmanifest");
+      (globalThis.ThisMomentLocal ? "./" : "/") + (language === "en" ? "manifest.en.webmanifest" : "manifest.webmanifest"));
     for (const binding of bindings) {
       if (binding.get() !== binding.previous) continue;
       binding.previous = binding.format();

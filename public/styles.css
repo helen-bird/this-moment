@@ -1679,3 +1679,21 @@ details[data-navigation]>summary::after{content:'›';font-size:1.25rem;color:va
   font-size: .6875rem;
   line-height: 1.4;
 }
+
+/* Local mode shares the main views; only storage and restore controls differ. */
+.local-info { padding: 18px; }
+.local-info h2 { margin: 0; font-size: 1.125rem; }
+.local-info p, #local-welcome p { margin: 6px 0 0; font-size: .875rem; color: var(--muted); line-height: 1.55; }
+#local-status { color: var(--primary); }
+#local-welcome { margin-top: 16px; }
+#local-welcome .text-button { min-height: 44px; }
+#local-restore { max-width: min(420px, 92vw); padding: 22px; }
+#local-restore h2 { margin: 0; font-size: 1.25rem; }
+#local-summary { white-space: pre-line; font-variant-numeric: tabular-nums; }
+#local-warning { color: var(--muted); }
+#local-restore form { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+#local-restore form button { flex: 1 1 auto; width: auto; }
+:root[data-local] .first-project-card > h2,
+:root[data-local] .first-project-card > p,
+:root[data-local] #today-first-project:not([hidden]) ~ .today-tasks { display: none; }
+:root[data-local] #local-welcome p { margin: 8px 0 0; }

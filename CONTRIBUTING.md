@@ -6,7 +6,7 @@ If you got stuck, [report the step](https://github.com/helen-bird/this-moment/is
 
 **Issues are public.** Use made-up names and times. Never attach a journal export, login code, cookie, notification endpoint, API key, private URL or personal screenshot. For sensitive security problems use GitHub’s private vulnerability reporting option if enabled. If unavailable, request a private channel without posting details.
 
-For a code change, start from a clean checkout. Run `npm ci`, `npm run setup` and `npm run dev`. Try the changed flow at phone width. Check both languages and add a focused regression test for logic changes. Run `npm run check`, `npm test` and `npm run build`. Describe what you verified and what you couldn’t test. Use fictional data. Contributions use the project’s MIT license.
+For a code change, start from a clean checkout. Run `npm ci`. Use `npm run dev:local` for the static app or `npm run setup` and `npm run dev` for the private server. Try the changed flow at phone width. Check both languages and add a focused regression test for logic changes. Run `npm run check`, `npm test`, `npm run build:local` and `npm run build`. Describe what you verified and what you couldn’t test. Use fictional data. Contributions use the project’s MIT license.
 
 ## 中文
 
@@ -14,4 +14,4 @@ For a code change, start from a clean checkout. Run `npm ci`, `npm run setup` an
 
 公开讨论请换成虚构的名字和时间。不要上传导出记录、访问码、登录凭据、通知地址、API 密钥、个人网址或含有私人信息的截图。涉及安全问题时，请优先使用 GitHub 的私密漏洞报告。如果入口未开启，只提出需要私下联系，不要公开细节。
 
-提交代码前，在手机宽度下走一遍改动流程，检查中英文。涉及逻辑时补上相应的回归测试。运行 `npm run check`、`npm test` 和 `npm run build`，在改动说明里写清楚测过什么、还有什么没测。贡献遵循本项目的 MIT 许可。
+提交代码前，在手机宽度下走一遍改动流程，检查中英文。涉及逻辑时补上相应的回归测试。运行 `npm run check`、`npm test`、`npm run build:local` 和 `npm run build`，在改动说明里写清楚测过什么、还有什么没测。贡献遵循本项目的 MIT 许可。

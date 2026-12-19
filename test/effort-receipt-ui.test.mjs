@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 import { initialState, normalizeState, applyAction } from '../src/core.js';
 
 // Executes the shipped acknowledgement/controller with confirmed synthetic
@@ -88,7 +88,7 @@ function harness({ data = baseState(), pending = null } = {}) {
   let timerId = 0, requestId = 0, mode = 'success';
   let server = plain(data);
   const handled = new Set();
-  const context = vm.createContext({
+  const context = browserContext({
     ...browserHelpers,
     document, navigator: { onLine: true }, activePanel: 'today', state: plain(data), connected: true, busy: false,
     pendingMutation: pending ? plain(pending) : null, PENDING_KEY: 'pending', feedbackTimeout: null,

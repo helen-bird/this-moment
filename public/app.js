@@ -4,6 +4,14 @@
   const $ = (id) => document.getElementById(id);
   const t = (source, ...values) => globalThis.ThisMomentI18n?.t(source, ...values)
     ?? source.replace(/\{(\d+)\}/g, (match, index) => index < values.length ? String(values[index] ?? "") : match);
+  if (document.documentElement?.dataset?.local === "true" && !globalThis.ThisMomentLocal) {
+    // Never fall back to a remote login or write if the static bundle is missing.
+    $("initial-connection-message").textContent = "本机版未加载，请联网后刷新。 / Reconnect and reload to open the local app.";
+    $("initial-connection-actions").hidden = false;
+    $("retry-initial-state").hidden = true;
+    $("reload-page").addEventListener("click", () => location.reload());
+    return;
+  }
   const APP_VERSION = "0.12.7";
   const DAY = 86_400_000;
   const calendar = globalThis.ThisMomentCalendar;
@@ -26,7 +34,8 @@
   let serverOffset = 0;
   let busy = false;
   let pendingMutation = null;
-  let connected = navigator.onLine;
+  const isOffline = () => !globalThis.ThisMomentLocal && !navigator.onLine;
+  let connected = !isOffline();
   let authenticationReady = false;
   let activePanel = "today";
   let serviceWorker = null;
@@ -100,11 +109,13 @@
   const storageScope = () => authenticationReady ? "owner" : null;
   function readStorage(key) {
     if (!authenticationReady) return null;
+    if (globalThis.ThisMomentLocal) key = globalThis.ThisMomentLocal.key(key);
     try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return null; }
   }
   function writeStorage(key, value) {
     if (!authenticationReady && value !== null) return;
     try {
+      if (globalThis.ThisMomentLocal) key = globalThis.ThisMomentLocal.key(key);
       if (value === null) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, JSON.stringify(value));
     } catch { /* Storage may be unavailable; the live timer still uses server timestamps. */ }
@@ -205,6 +216,7 @@
     return error.inProgress || (!error.definitive && (error.kind === "network" || error.kind === "timeout" || !error.status || error.status >= 500 || (error.kind === "bad-response" && error.status < 400)));
   }
   function connectionFailureMessage(error) {
+    if (error.kind === "local") return error.message;
     if (error.kind === "timeout") return t("连接等待超时，请重新连接，或重新加载页面。");
     if (error.kind === "network") return navigator.onLine === false ? t("当前离线，请联网后重新连接。") : t("没有连上服务，请检查网络后重试。");
     if (error.status >= 500) return t("服务暂不可用（HTTP {0}），请稍后重试。", error.status);
@@ -254,6 +266,13 @@
     else if ($("connection-details") && !$("connection-info")) $("connection-details").insertAdjacentHTML("beforeend", '<dl id="connection-info"></dl>');
   }
   async function api(path, body) {
+    if (globalThis.ThisMomentLocal) {
+      try { return await globalThis.ThisMomentLocal.request(path, body); }
+      catch (error) {
+        if (error.status === 409 && body && error.code) adoptState(await api("/api/state"));
+        throw error;
+      }
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), path === "/api/insights" ? 65_000 : path === "/api/tasks/complete" ? 45_000 : 15_000);
     try {
@@ -298,6 +317,7 @@
     if (!authenticationReady) return;
     if (!nextState || !Array.isArray(nextState.tasks) || !Array.isArray(nextState.sessions)) throw connectionError("bad-response", t("记录格式无法读取，请重新连接。"));
     if (state && Number.isFinite(nextState.revision) && nextState.revision < state.revision) return;
+    if (!state && globalThis.ThisMomentLocal) loadLegacyStorage();
     const previousZone = state && accountTimezone(state);
     const zoneChanged = previousZone && previousZone !== accountTimezone(nextState);
     state = nextState;
@@ -357,7 +377,7 @@
     } catch (error) {
       connected = false;
       if (error.status === 401) return false;
-      rememberConnectionFailure(error);
+      if (!globalThis.ThisMomentLocal) rememberConnectionFailure(error);
       const message = connectionFailureMessage(error);
       if (state) {
         renderConnection();
@@ -379,8 +399,8 @@
   }
   async function mutate(path, body, successMessage) {
     if (busy || pendingMutation) return false;
-    if (!navigator.onLine || !connected) {
-      feedback(t("请先联网并重新连接，确认最新记录后再操作。离线时不会记录开始或结束。"), true);
+    if (isOffline() || !connected) {
+      feedback(globalThis.ThisMomentLocal ? t("无法读取本机记录，请重新加载。") : t("请先联网并重新连接，确认最新记录后再操作。离线时不会记录开始或结束。"), true);
       return false;
     }
     pendingMutation = { path, body: { ...body, requestId: crypto.randomUUID() }, successMessage,
@@ -405,7 +425,7 @@
   }
   async function sendPendingMutation() {
     if (!pendingMutation || busy) return false;
-    if (!navigator.onLine) { renderConnection(); return false; }
+    if (isOffline()) { renderConnection(); return false; }
     busy = true;
     renderControls();
     const request = pendingMutation;
@@ -468,7 +488,7 @@
     }
   }
   function renderConnection() {
-    const offline = !navigator.onLine;
+    const offline = isOffline();
     const needsConnection = offline || !connected;
     $("connection-banner").hidden = !pendingMutation && !needsConnection && !(fetching && connectionManual);
     $("retry-mutation").hidden = !pendingMutation;
@@ -483,10 +503,11 @@
         : offline
         ? t("当前离线：可查看已读取的记录，开始或结束计时需要联网。")
         : t("连接暂时中断：正在显示上次读取的记录，请重新连接后再操作。");
+    if (globalThis.ThisMomentLocal && !connected) $("connection-message").textContent = t("无法读取本机记录，请重新加载。");
     if (typeof renderSecondaryConnection === "function") renderSecondaryConnection();
   }
   function renderControls() {
-    const disabled = busy || !!pendingMutation || !navigator.onLine || !connected || !state;
+    const disabled = busy || !!pendingMutation || isOffline() || !connected || !state;
     $("stop-timer").disabled = disabled || completingTasks.has(activeSession()?.taskId);
     $("stop-timer").textContent = busy && pendingMutation?.path === "/api/stop" ? t("正在保存…") : t("结束计时");
     $("active-timer-card").setAttribute("aria-busy", String(busy && pendingMutation?.path === "/api/stop" || completingTasks.has(activeSession()?.taskId)));
@@ -499,7 +520,7 @@
     $("interface-language").disabled = disabled;
     $("interface-timezone").disabled = disabled;
     $("sign-out").disabled = disabled;
-    $("retry-mutation").disabled = busy || !navigator.onLine;
+    $("retry-mutation").disabled = busy || isOffline();
     document.querySelectorAll("#save-task, #task-edit-form button[type=submit], [form=task-edit-form][type=submit], #project-form button, #settings-form button[type=submit], #archive-task, #delete-task, #discard-task-draft, #today-add-task, #today-create-project, #new-task, [data-edit-project], [data-restore-project], [data-restore-task], [data-reopen-task]").forEach((button) => { button.disabled = disabled; });
     document.querySelectorAll("[data-start-task]").forEach((button) => {
       const starting = busy && pendingMutation?.path === "/api/start" && pendingMutation.body.taskId === button.dataset.startTask;
@@ -1241,7 +1262,7 @@
     renderCelebration(); return true;
   }
   function correctEffortReceipt() {
-    if (!celebrationEffort || busy || pendingMutation || !connected || !navigator.onLine) return;
+    if (!celebrationEffort || busy || pendingMutation || !connected || isOffline()) return;
     const sessionId = celebrationEffort.sessionId;
     dismissCelebration(); openSessionEditor({ sessionId });
   }
@@ -1251,7 +1272,7 @@
     return !modal || modal.id === "task-editor" && editingTaskId === task.id;
   }
   function noteEffortProgress() {
-    if (!celebrationEffort || busy || pendingMutation || !connected || !navigator.onLine) return;
+    if (!celebrationEffort || busy || pendingMutation || !connected || isOffline()) return;
     const task = taskFor(celebrationEffort.taskId);
     if (!canNoteEffort(task)) return;
     const alreadyOpen = document.querySelector("dialog[open]")?.id === "task-editor";
@@ -1309,7 +1330,7 @@
       if (correction) correction.hidden = true;
       if (addProgress) addProgress.hidden = true;
       $("celebration-undo").hidden = false;
-      const unavailable = !navigator.onLine || !connected || (busy || !!pendingMutation) && !ownPending;
+      const unavailable = isOffline() || !connected || (busy || !!pendingMutation) && !ownPending;
       $("celebration-undo").disabled = unavailable;
       $("celebration-undo").setAttribute("aria-disabled", String(unavailable || busy));
       $("celebration-undo").textContent = ownPending ? busy ? t("正在撤销…") : t("确认撤销") : t("撤销");
@@ -1322,9 +1343,9 @@
         || session.taskId !== receipt.taskId || (session.categoryId ?? null) !== receipt.categoryId) { dismissCelebration(); return; }
       $("celebration-undo").hidden = true;
       if (correction) { correction.hidden = false; correction.disabled = false;
-        correction.setAttribute("aria-disabled", String(busy || !!pendingMutation || !connected || !navigator.onLine)); }
+        correction.setAttribute("aria-disabled", String(busy || !!pendingMutation || !connected || isOffline())); }
       if (addProgress) { addProgress.hidden = !canNoteEffort(taskFor(receipt.taskId)); addProgress.disabled = false;
-        addProgress.setAttribute("aria-disabled", String(busy || !!pendingMutation || !connected || !navigator.onLine)); }
+        addProgress.setAttribute("aria-disabled", String(busy || !!pendingMutation || !connected || isOffline())); }
       placeCelebration(); scheduleCelebrationDismissal(); return;
     }
     if (correction) correction.hidden = true;
@@ -1335,7 +1356,7 @@
     if (original?.undoneAt && !ownPending) { dismissCelebration(); return; }
     const eligible = !!entry && entry.id === celebrationCompletion?.checkinId;
     $("celebration-undo").hidden = !eligible && !ownPending;
-    const unavailable = !navigator.onLine || (!ownPending && (busy || !!pendingMutation || !connected || !eligible));
+    const unavailable = isOffline() || (!ownPending && (busy || !!pendingMutation || !connected || !eligible));
     // Keep focus on an in-flight undo; the handler blocks another submission.
     $("celebration-undo").disabled = unavailable;
     $("celebration-undo").setAttribute("aria-disabled", String(unavailable || ownPending && busy));
@@ -1345,7 +1366,7 @@
   }
   async function undoCelebration() {
     if (celebrationReschedule) return undoRescheduleReceipt();
-    if (!celebrationCompletion || busy || !navigator.onLine) return;
+    if (!celebrationCompletion || busy || isOffline()) return;
     const target = celebrationCompletion;
     const ownPending = pendingMutation?.path === "/api/tasks/reopen" && pendingMutation.body.checkinId === target.checkinId;
     if (pendingMutation && !ownPending || !ownPending && !connected) return;
@@ -1382,7 +1403,7 @@
   }
   async function completeTask(id, confirm = false) {
     const task = taskFor(id);
-    if (!task || task.completedAt || task.deletedAt || task.projectArchived || completingTasks.has(id) || busy || pendingMutation || !connected || !navigator.onLine || hasCheckin(id)) return;
+    if (!task || task.completedAt || task.deletedAt || task.projectArchived || completingTasks.has(id) || busy || pendingMutation || !connected || isOffline() || hasCheckin(id)) return;
     const completionTrigger = document.activeElement;
     const fromTimer = completionTrigger === $("complete-current-task");
     let request = completionRequests[id];
@@ -1717,7 +1738,7 @@
     renderCelebration(); return true;
   }
   async function undoRescheduleReceipt() {
-    if (!celebrationReschedule || busy || !navigator.onLine) return;
+    if (!celebrationReschedule || busy || isOffline()) return;
     const target = celebrationReschedule, task = taskFor(target.taskId);
     const ownPending = pendingMutation?.path === "/api/tasks/reschedule/undo" && pendingMutation.body.rescheduleRequestId === target.requestId;
     if (pendingMutation && !ownPending || !ownPending && !connected) return;
@@ -1738,7 +1759,7 @@
     const taskIds = [...new Set(ids)];
     if (!taskIds.length || taskIds.length > 100 || taskIds.some(id => !canReschedule(taskFor(id)))) { feedback(t("请选择可安排的此刻任务，最多 100 项。"), true); return; }
     if (taskIds.length === 1 && typeof openDatePicker === "function") {
-      if (busy || pendingMutation || !connected || !navigator.onLine) { feedback(t("请先确认当前操作或重新连接，再调整日期。"), true); return; }
+      if (busy || pendingMutation || !connected || isOffline()) { feedback(t("请先确认当前操作或重新连接，再调整日期。"), true); return; }
       const task = taskFor(taskIds[0]), expectedSchedule = rescheduleSnapshot(task);
       openDatePicker({ value: taskDate(task) || localDate(), title: t("调整这次日期"), max: task.recurrence?.endDate || undefined,
         async onSelect(plannedDate) {
@@ -1889,7 +1910,7 @@
   }
   async function loadMorningReview() {
     const day = localDate();
-    if (!state || !overdueStateReady || overdueConfirmedDay !== day || !connected || !navigator.onLine
+    if (!state || !overdueStateReady || overdueConfirmedDay !== day || !connected || isOffline()
       || document.visibilityState === "hidden" || readMorningReviewChoice() === day
       || morningReviewLoadedDay === day || morningReviewLoadingDay === day) return;
     if (morningReviewAttemptDay === day && now() - morningReviewLastAttempt < 300_000) return;
@@ -1917,7 +1938,7 @@
     if (morningReviewAdviceOffer) return true;
     if ($("morning-review-dialog").open) return true;
     if (morningReviewReading && morningReviewReadingDay === localDate() && activePanel === "review") return true;
-    if (!overdueStateReady || overdueConfirmedDay !== localDate() || !state || !connected || !navigator.onLine
+    if (!overdueStateReady || overdueConfirmedDay !== localDate() || !state || !connected || isOffline()
       || busy || pendingMutation || document.visibilityState === "hidden" || completingTasks.size
       || (state.tasks || []).some(completionPending) || document.querySelector("dialog[open], .is-navigation-open")) return false;
     const day = localDate();
@@ -2030,7 +2051,7 @@
   }
   function maybePromptOverdue() {
     if (typeof maybePromptMorningReview === "function" && maybePromptMorningReview()) return;
-    if (!overdueStateReady || overdueConfirmedDay !== localDate() || !state || !connected || !navigator.onLine || busy || pendingMutation || overdueMoving
+    if (!overdueStateReady || overdueConfirmedDay !== localDate() || !state || !connected || isOffline() || busy || pendingMutation || overdueMoving
       || document.visibilityState === "hidden" || completingTasks.size || (state.tasks || []).some(completionPending)
       || readOverdueChoice() === localDate() || document.querySelector("dialog[open], .is-navigation-open")) return;
     if (setOverdueOffer()) $("overdue-dialog").showModal();
@@ -2043,7 +2064,7 @@
   function renderOverduePrompt() {
     if (!overdueOffer) return;
     const offer = overdueOffer, ownPending = overduePendingId && pendingMutation?.body?.requestId === overduePendingId;
-    const unavailable = busy || !navigator.onLine || !!pendingMutation && !ownPending || !connected && !ownPending && !overdueNeedsRefresh;
+    const unavailable = busy || isOffline() || !!pendingMutation && !ownPending || !connected && !ownPending && !overdueNeedsRefresh;
     $("overdue-confirm").disabled = !overdueMoving && unavailable;
     $("overdue-confirm").setAttribute("aria-disabled", String(overdueMoving || unavailable));
     $("overdue-dialog").setAttribute("aria-busy", String(overdueMoving));
@@ -2058,7 +2079,7 @@
     showLibraryView("tasks"); showPanel("library"); renderTasks(); renderControls();
   }
   async function moveOverdueToToday() {
-    if (!overdueOffer || overdueMoving || busy || !navigator.onLine) return;
+    if (!overdueOffer || overdueMoving || busy || isOffline()) return;
     if (overdueNeedsRefresh && !pendingMutation) {
       if (await loadState({ quiet: true })) setOverdueOffer();
       return;
@@ -2564,7 +2585,7 @@
   }
   async function observeLegacyReview() {
     const request = legacyReviewRequests[0];
-    if (!request || observingLegacyReview || !navigator.onLine || !connected || !state) return;
+    if (!request || observingLegacyReview || isOffline() || !connected || !state) return;
     observingLegacyReview = true;
     try {
       const result = await api(`/api/insights/status?requestId=${encodeURIComponent(request.body.requestId)}`);
@@ -2609,7 +2630,7 @@
     await loadAnalytics();
   }
   async function loadAnalytics() {
-    if (!state || !navigator.onLine || !connected) return;
+    if (!state || isOffline() || !connected) return;
     if (!reviewDateExplicit && reviewDate !== localDate()) {
       resetReviewPeriod();
       reviewDate = localDate();
@@ -2624,7 +2645,7 @@
     const stillSelected = () => sequence === analyticsSequence && requestedKind === reviewKind && requestedDate === reviewDate;
     const matchesCurrentWeek = (bundle) => reviewDateExplicit || requestedKind !== "week"
       || bundle.date === localDate(period.start) && (!bundle.analytics || bundle.analytics.start === period.start && bundle.analytics.end === period.end);
-    const cached = reviewBundles.get(key);
+    const cached = !globalThis.ThisMomentLocal && reviewBundles.get(key);
     if (cached?.analytics && matchesCurrentWeek(cached) && ["ready", "empty", "failed", "uncertain", "legacy", "statistics"].includes(cached.status)) {
       reviewBundle = cached; analytics = cached.analytics || null; reviewReadError = "";
       analyticsLoading = false; $("analytics-status").textContent = "";
@@ -2941,7 +2962,7 @@
     const timezone = period.timezone || accountTimezone();
     const start = localDate(period.start, timezone);
     const end = localDate(period.end - 1, timezone);
-    const fixed = !!analytics && bundle?.analytics === analytics;
+    const fixed = !globalThis.ThisMomentLocal && !!analytics && bundle?.analytics === analytics;
     const currentWeek = reviewKind === "week" && localDate() >= start && localDate() <= end;
     $("review-period").textContent = reviewKind === "day" ? localizedDate(start) : t("{0}{1} 至 {2}", currentWeek ? t("本周 · ") : "", localizedDate(start), localizedDate(end));
     $("review-period").hidden = reviewKind === "day";
@@ -2963,6 +2984,7 @@
     return !!(serviceWorker && state?.push?.publicKey && "PushManager" in window && "Notification" in window && (!isIOS() || isStandalone()) && Notification.permission !== "denied");
   }
   async function maybeOfferReminderNotifications() {
+    if (globalThis.ThisMomentLocal) return;
     const scope = pendingReminderPushScope;
     const eligible = () => scope !== null && scope === pendingReminderPushScope && authenticationReady && scope === storageScope()
       && !!state?.push?.publicKey;
@@ -2997,6 +3019,7 @@
     $("reminder-push-dialog").showModal();
   }
   function renderPush() {
+    if (globalThis.ThisMomentLocal) return;
     if (!state) return;
     const permission = notificationPermission();
     const installed = !isIOS() || isStandalone();
@@ -3092,6 +3115,7 @@
     return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
   }
   async function refreshOwnSubscription() {
+    if (globalThis.ThisMomentLocal) return;
     if (!serviceWorker || !state) return;
     let confirmed = null;
     try {
@@ -3106,6 +3130,7 @@
     renderControls();
   }
   function setupServiceWorker() {
+    if (globalThis.ThisMomentLocal) return globalThis.ThisMomentLocal.prepareOffline();
     if (!("serviceWorker" in navigator)) { renderPush(); return; }
     if (serviceWorkerSetup) return serviceWorkerSetup;
     serviceWorkerSetup = (async () => {
@@ -3140,7 +3165,8 @@
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = t("此刻-时间记录-{0}.json", localDate());
+      link.download = globalThis.ThisMomentLocal
+        ? t("此刻-本机备份-{0}.json", localDate()) : t("此刻-时间记录-{0}.json", localDate());
       document.body.append(link);
       link.click();
       link.remove();
@@ -3650,8 +3676,8 @@
   });
   document.addEventListener("close", () => void maybeOfferReminderNotifications(), true);
   $("export-data").addEventListener("click", exportData);
-  window.addEventListener("offline", () => { connected = false; renderConnection(); renderControls(); });
-  window.addEventListener("online", () => loadState({ quiet: true }));
+  if (!globalThis.ThisMomentLocal) window.addEventListener("offline", () => { connected = false; renderConnection(); renderControls(); });
+  if (!globalThis.ThisMomentLocal) window.addEventListener("online", () => loadState({ quiet: true }));
   window.addEventListener("hashchange", () => { if (location.hash.slice(1) !== activePanel) showPanel(location.hash.slice(1)); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -3688,9 +3714,9 @@
   function renderSecondaryConnection() {
     const entry = navigationStack.at(-1);
     if (!entry?.feedbackRetry) return;
-    entry.feedbackRetry.hidden = !pendingMutation && connected && navigator.onLine;
+    entry.feedbackRetry.hidden = !pendingMutation && connected && !isOffline();
     entry.feedbackRetry.textContent = pendingMutation ? t("重试确认") : t("重新连接");
-    entry.feedbackRetry.disabled = busy || !navigator.onLine || fetching;
+    entry.feedbackRetry.disabled = busy || isOffline() || fetching;
   }
   const navigationSelector = '#panel-settings details, #panel-review details:not([data-review-inline]), #task-editor details:not(#edit-notes-fold):not([data-form-inline]), #panel-library details, details[data-navigation]';
   const navigationSession = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -4005,7 +4031,13 @@
     // Updating the shell must not depend on a successful records request.
     setupServiceWorker();
     authenticationReady = true;
-    loadLegacyStorage();
+    if (globalThis.ThisMomentLocal) {
+      globalThis.ThisMomentLocal.mount({
+        current: () => state,
+        locked: () => busy || !!pendingMutation || completingTasks.size > 0 || !!Object.keys(completionRequests).length,
+        refresh: () => loadState({ quiet: true }), feedback, exportData, isIOS, isStandalone
+      });
+    } else loadLegacyStorage();
     showPanel(location.hash.slice(1));
     if (await loadState()) {
       await initializePreferences();

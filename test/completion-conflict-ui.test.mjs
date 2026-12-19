@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { browserHelpers } from './browser-helpers.mjs';
+import { browserHelpers, browserContext } from './browser-helpers.mjs';
 import { readFileSync } from 'node:fs';
 import { initialState, normalizeState, applyAction, publicState, hasCheckin } from '../src/core.js';
 
@@ -40,7 +40,7 @@ function harness({ server = fixture(), view, requests = {}, fromTimer = false, c
     if (!nodes.has(id)) nodes.set(id, { hidden: true });
     return nodes.get(id);
   };
-  const context = vm.createContext({ ...browserHelpers,  state: plain(view || publicState(authoritative, clock)), clock,
+  const context = browserContext({ ...browserHelpers,  state: plain(view || publicState(authoritative, clock)), clock,
     document: { activeElement: fromTimer ? completeButton : originButton }, navigator: { onLine: true },
     pendingMutation: null, busy: false, connected: true, completingTasks: new Set(), completionRequests: plain(requests),
     COMPLETION_KEY: 'completion-requests', STATE_KEY: 'cached-state', serverOffset: 0,

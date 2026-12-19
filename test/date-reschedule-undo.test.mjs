@@ -1,3 +1,4 @@
+import { browserContext } from './browser-helpers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAction, initialState, publicState } from '../src/core.js';
@@ -116,7 +117,7 @@ function dateUi() {
     return nodes.get(id);
   };
   let picker;
-  const context = vm.createContext({ state: h.state, busy: false, pendingMutation: null, connected: true,
+  const context = browserContext({ state: h.state, busy: false, pendingMutation: null, connected: true,
     navigator: { onLine: true }, editingTaskId: null, editingTaskBaseline: null, taskScheduleDirty: false,
     rescheduleTaskIds: [], $: node, taskFor: id => h.state.tasks.find(task => task.id === id),
     taskInScope: task => !task.deletedAt && !task.projectArchived,
