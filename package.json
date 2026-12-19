@@ -1,6 +1,6 @@
 {
   "name": "this-moment",
-  "version": "0.12.7",
+  "version": "0.12.8",
   "private": true,
   "description": "A self-hosted daily planner for long-term projects. Plan a time budget, track the work and see where your week went.",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "setup": "node scripts/setup.mjs",
     "dev": "wrangler dev --local --ip 127.0.0.1",
     "build:local": "node scripts/build-local.mjs",
+    "build:portable": "node scripts/build-portable.mjs",
     "dev:local": "node scripts/serve-local.mjs",
     "test": "node --test test/*.test.mjs",
     "check": "node scripts/check.mjs",

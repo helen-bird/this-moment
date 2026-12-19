@@ -57,7 +57,7 @@ function harness(tasks = [], extras = {}) {
     crypto: { randomUUID: () => 'new-request' },
     TASK_DRAFT_KEY: 'task-drafts', storageScope: () => '', readStorage: key => storage.has(key) ? plain(storage.get(key)) : null,
     renderControls() {}, showPanel: panel => { context.activePanel = panel; }, writeStorage(key, value) { if (value === null) storage.delete(key); else storage.set(key, plain(value)); }, celebrate() {}, feedback: message => messages.push(message),
-    mutate: async (path, body) => { calls.push({ path, body: plain(body) }); return true; },
+    mutate: async (path, body, message) => { calls.push({ path, body: plain(body) }); messages.push(message); return true; },
     api: async (path, body) => { calls.push({ path, body: plain(body) }); return context.state; },
     adoptState: next => { context.state = next; },
     loadState: async () => true, uncertainOutcome: () => true,
@@ -442,6 +442,35 @@ test('adding a task from Today preselects today and keeps the user on the same l
   assert.equal(h.calls[0].body.plannedDate, day);
   assert.equal(h.context.activePanel, 'today');
   assert.equal(h.node('task-editor').open, false);
+});
+
+test('new tasks saved from Today identify their destination, including tomorrow across months', async () => {
+  for (const [date, notice] of [[day, '已加入今日待办。'], ['2026-11-01', '已安排到明天，可在任务库查看。'],
+    ['2026-11-05', '已安排到 2026-11-05，可在任务库查看。']]) {
+    const h = harness();
+    h.context.openTaskEditor(null, { today: true });
+    h.node('edit-title').value = 'Write a short note';
+    h.node('edit-date').value = date;
+    await submit(h);
+    assert.equal(h.calls[0].body.plannedDate, date);
+    assert.equal(h.messages.at(-1), notice);
+    assert.equal(h.context.activePanel, 'today');
+  }
+});
+
+test('a running shared budget counts down to the second and never announces completion early', () => {
+  const task = local('write', { categoryId: 'writing' });
+  const entry = { id: 'entry', taskId: task.id, categoryId: 'writing', end: null };
+  const h = harness([task], { activeSessionId: entry.id, sessions: [entry],
+    categories: [{ id: 'writing', name: '写作', quotaSeconds: 900 }] });
+  h.set(section('  function durationText(', '  function dailySeconds('));
+  h.context.renderTodayEncouragement = () => {};
+  for (const [elapsed, caption] of [[0, '距达标还差 15 分钟'], [3100, '距达标还差 14 分钟 57 秒'],
+    [60230, '距达标还差 14 分钟'], [899999, '距达标还差 1 秒'], [900000, '写作的预算已达标。']]) {
+    entry.start = timestamp - elapsed;
+    h.context.renderTimer();
+    assert.equal(h.node('timer-caption').textContent, caption);
+  }
 });
 
 test('explicit rule change uses one update while date-only dialog stays separate', async () => {

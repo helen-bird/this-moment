@@ -1,6 +1,6 @@
 // Old service workers explicitly bypass /api/. These public, fixed static
 // routes let an existing tab load a fresh shell without discarding its storage.
-export const APP_RELEASE = '0.12.7';
+export const APP_RELEASE = '0.12.8';
 const assets = new Map([
   ['/api/app-shell', { path: '/', type: 'text/html; charset=utf-8' }],
   [`/api/app-assets/${APP_RELEASE}/app.js`, { path: '/app.js', type: 'text/javascript; charset=utf-8' }],

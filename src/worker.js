@@ -61,7 +61,7 @@ export default {
       // the first visitor claim a new installation or use an example password.
       const code = env.THIS_MOMENT_ACCESS_CODE;
       if (typeof code !== 'string' || code.length < 24 || code.length > 128 || code !== code.trim())
-        return json({ error: 'Set THIS_MOMENT_ACCESS_CODE (24–128 characters) in Worker secrets. 请先配置访问码。' }, 503);
+        return json({ code: 'access-code-setup', error: 'Set THIS_MOMENT_ACCESS_CODE (24–128 characters) in Worker secrets. 请先配置访问码。' }, 503);
       if (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
         return json({ error: 'HTTPS required' }, 403);
       // Domain separation keeps the login comparison digest out of cookies.

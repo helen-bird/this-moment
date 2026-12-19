@@ -1,5 +1,5 @@
-const CACHE = 'time-shell-v0127-single';
-const FILES = ['/', '/styles.css?v=0.12.7', '/app.js?v=0.12.7', '/manifest.webmanifest', '/manifest.en.webmanifest',
+const CACHE = 'time-shell-v0128-single';
+const FILES = ['/', '/styles.css?v=0.12.8', '/app.js?v=0.12.8', '/manifest.webmanifest', '/manifest.en.webmanifest',
   '/i18n.js', '/calendar.js'];
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);

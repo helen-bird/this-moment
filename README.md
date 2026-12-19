@@ -1,10 +1,12 @@
 # This Moment · 此刻
 
-[中文](README.zh-CN.md) · [Use on this device](#use-on-your-phone) · [Deploy your own](#deploy-your-own) · [Contribute](CONTRIBUTING.md)
+[中文](README.zh-CN.md) · [Desktop HTML file](download/This-Moment.html) · [Use on your phone](#use-on-your-phone) · [Deploy your own](#deploy-your-own) · [Contribute](CONTRIBUTING.md)
 
 **See your progress before you check off a task.** This Moment is a daily planner you can use on one device or host yourself. Set a daily budget for a project, time individual tasks, and see where your hours went.
 
 Say you set aside an hour to write. You spend 15 minutes outlining and 30 minutes drafting. The draft is still open, and you’ve already put **45 of 60 minutes (75%)** into writing.
+
+**Start on your computer.** Open [This-Moment.html](download/This-Moment.html), click the download icon at the top right, then open the saved file in Chrome. It works offline from the first launch. No account or installation required. Your records stay in your browser. Copying the HTML file does not copy your records.
 
 <p align="center">
   <a href="docs/today.png"><img src="docs/today.png" width="31%" alt="Today, with 45 minutes of writing logged and an unfinished draft"></a>
@@ -22,11 +24,11 @@ Say you set aside an hour to write. You spend 15 minutes outlining and 30 minute
 
 ## Use on your phone
 
-**On this device** · No sign-in. Open the static site once while online. When Settings shows **Ready offline**, you can plan, time tasks and review your day or week without a connection. On iPhone, add the site to your Home Screen from Safari and start from that icon.
+**On this device** · No sign-in. [Host the static site over HTTPS](docs/hosting.md#static-site), then open its address on your phone while online. When Settings shows **Ready offline**, you can plan, time tasks and review your day or week without a connection. On iPhone, add the site to your Home Screen from Safari and start from that icon.
 
-Records stay in this browser or installed app. Use **Settings → Export backup** before clearing site data or changing devices. **Restore backup** accepts local backups only and replaces the current journal after confirmation. This version has no device sync, background reminders or AI service.
+Records stay in this browser or installed app. Use **Settings → Export backup** before clearing site data or changing devices. **Restore backup** accepts local backups only and replaces the current journal after confirmation. To undo a restore, choose **Settings → Recover records from before the last restore**. Only the most recent version is kept. Local backups work across the desktop file and the hosted static site. This version has no device sync, background reminders or AI service.
 
-[Preview the local version](#run-locally) · [Host the static files](docs/hosting.md#static-site)
+[Developer preview](#run-locally) · [Host the static files](docs/hosting.md#static-site)
 
 ## Deploy your own
 

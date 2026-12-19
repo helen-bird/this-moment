@@ -12,7 +12,7 @@
     $("reload-page").addEventListener("click", () => location.reload());
     return;
   }
-  const APP_VERSION = "0.12.7";
+  const APP_VERSION = "0.12.8";
   const DAY = 86_400_000;
   const calendar = globalThis.ThisMomentCalendar;
   const accountTimezone = (snapshot = state) => snapshot?.settings?.timezone || calendar.DEFAULT_TIMEZONE;
@@ -215,8 +215,29 @@
   function uncertainOutcome(error) {
     return error.inProgress || (!error.definitive && (error.kind === "network" || error.kind === "timeout" || !error.status || error.status >= 500 || (error.kind === "bad-response" && error.status < 400)));
   }
+  function needsAccessSetup(error) {
+    return !globalThis.ThisMomentLocal && error.status === 503 && error.code === "access-code-setup";
+  }
+  function showAccessSetup() {
+    // Only the owner can set the secret. The public page never accepts a new code.
+    authenticationReady = true;
+    $("login-view").hidden = true;
+    $("access-code").value = "";
+    $("loading-view").hidden = false;
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    $("initial-connection-message").innerHTML = `<span class="access-setup">
+      <strong>${escape(t("请先设置有效的访问码"))}</strong>
+      <span>${escape(t("在 Cloudflare 打开此 Worker 的 Settings → Variables and Secrets。新增或修改以下 Secret。"))}</span>
+      <code>THIS_MOMENT_ACCESS_CODE</code>
+      <span>${escape(t("用密码管理器生成并保存 32 位随机字母和数字，填入后点 Deploy，再回来重新连接。"))}</span>
+      ${local ? `<span>${escape(t("本地开发时，在 .dev.vars 中设置同名访问码，然后重启开发服务。"))}</span>` : ""}
+    </span>`;
+    $("initial-connection-actions").hidden = false;
+    $("initial-connection-details").hidden = true;
+  }
   function connectionFailureMessage(error) {
     if (error.kind === "local") return error.message;
+    if (needsAccessSetup(error)) return t("访问码配置无效，请在 Cloudflare 更新此 Worker 的访问码。");
     if (error.kind === "timeout") return t("连接等待超时，请重新连接，或重新加载页面。");
     if (error.kind === "network") return navigator.onLine === false ? t("当前离线，请联网后重新连接。") : t("没有连上服务，请检查网络后重试。");
     if (error.status >= 500) return t("服务暂不可用（HTTP {0}），请稍后重试。", error.status);
@@ -341,7 +362,7 @@
     if (activePanel === "review" && !analyticsLoading) loadAnalytics();
     observeLegacyReview();
   }
-  async function loadState({ quiet = false, manual = false } = {}) {
+  async function loadState({ quiet = false, manual = false, afterSignIn = false } = {}) {
     if (!authenticationReady) return false;
     if (fetching) {
       if (manual) { connectionManual = true; renderStateConnecting(); }
@@ -358,7 +379,7 @@
         try { result = await api("/api/state"); break; }
         catch (error) {
           const retryable = error.kind === "network" || error.kind === "timeout" || error.status >= 500;
-          if (attempt === 2 || !retryable) throw error;
+          if (attempt === 2 || !retryable || needsAccessSetup(error)) throw error;
           renderStateConnecting(2);
           await new Promise((resolve) => setTimeout(resolve, 700));
         }
@@ -376,7 +397,14 @@
       return true;
     } catch (error) {
       connected = false;
-      if (error.status === 401) return false;
+      if (error.status === 401) {
+        if (afterSignIn) $("login-error").textContent = t("访问码正确，但登录状态未保留。请允许此网站使用 Cookie 后再试。");
+        return false;
+      }
+      if (!state && needsAccessSetup(error)) {
+        showAccessSetup();
+        return false;
+      }
       if (!globalThis.ThisMomentLocal) rememberConnectionFailure(error);
       const message = connectionFailureMessage(error);
       if (state) {
@@ -1029,7 +1057,10 @@
       $("timer-display").setAttribute("aria-label", t("本段已用 {0}", durationText(elapsed)));
       $("current-task").textContent = task?.title || t("正在进行的任务");
       $("timer-day-total").textContent = target.shared ? target.title : "";
-      $("timer-caption").textContent = target.quota > 0 ? target.seconds >= target.quota ? t("{0}的预算已达标。", target.shared ? target.title : t("今日")) : t("{0}距达标还差 {1}", target.shared ? `${target.title} · ` : "", durationText(target.quota - target.seconds)) : "";
+      const remaining = Math.ceil(target.quota - target.seconds);
+      $("timer-caption").textContent = !target.quota ? ""
+        : remaining > 0 ? t("距达标还差 {0}", quotaDuration(remaining))
+        : t("{0}的预算已达标。", target.shared ? target.title : t("今日"));
       $("timer-footnote").textContent = task && !taskIsToday(task) ? t("这项任务不在今天清单，计时仍可正常结束。") : "";
     }
     const total = dailySeconds(null);
@@ -2505,6 +2536,13 @@
     renderControls(); $("task-editor").showModal(); $("task-editor").scrollTop = 0;
     if (!task) $("edit-title").focus({ preventScroll: true });
   }
+  function newTaskNotice(plannedDate) {
+    const today = localDate();
+    if (!plannedDate) return t("已保存到任务库。");
+    if (plannedDate === today) return t("已加入今日待办。");
+    if (plannedDate === dayAfter(today, 1)) return t("已安排到明天，可在任务库查看。");
+    return t("已安排到 {0}，可在任务库查看。", localizedDate(plannedDate));
+  }
   function taskSchedulePayload(task) {
     const preset = $("edit-schedule").value;
     if (preset === "legacy-daily") return { scheduleMode: "daily", plannedDate: null };
@@ -3171,7 +3209,11 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (error) { feedback(t("导出尚未完成：{0}", error.message), true); }
+      return true; // The browser received the request. It may still cancel the save.
+    } catch (error) {
+      feedback(t("导出尚未完成：{0}", error.message), true);
+      return false;
+    }
   }
 
   ensureConnectionUI();
@@ -3232,11 +3274,12 @@
       $("access-code").value = "";
       $("login-view").hidden = true;
       authenticationReady = true;
-      if (await loadState()) {
+      if (await loadState({ afterSignIn: true })) {
         await initializePreferences();
         refreshOwnSubscription();
       }
     } catch (error) {
+      if (needsAccessSetup(error)) return showAccessSetup();
       $("login-error").textContent = error.status === 401 ? t("访问码不正确，请重新输入。")
         : error.status === 429 ? t("尝试过于频繁，请 10 分钟后重试。") : t("暂时无法登录，请检查网络后重试。");
     } finally { button.disabled = false; }
@@ -3557,7 +3600,7 @@
     } catch (error) { reportError(error.message); return; }
     const returnToToday = !task && newTaskReturnsToToday && (!todayProjectId || body.plannedDate === localDate());
     const savedProjectId = $("edit-project").value, saveGeneration = taskEditorGeneration;
-    if (await mutate(task ? "/api/tasks/update" : "/api/tasks", body, task ? t("任务安排已保存。") : t("新任务记下了。"))) {
+    if (await mutate(task ? "/api/tasks/update" : "/api/tasks", body, task ? t("任务安排已保存。") : newTaskNotice(body.plannedDate))) {
       if (taskEditorGeneration !== saveGeneration) return;
       $("task-editor").close();
       if (returnToToday) {
@@ -3675,7 +3718,7 @@
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   });
   document.addEventListener("close", () => void maybeOfferReminderNotifications(), true);
-  $("export-data").addEventListener("click", exportData);
+  if (!globalThis.ThisMomentLocal) $("export-data").addEventListener("click", exportData);
   if (!globalThis.ThisMomentLocal) window.addEventListener("offline", () => { connected = false; renderConnection(); renderControls(); });
   if (!globalThis.ThisMomentLocal) window.addEventListener("online", () => loadState({ quiet: true }));
   window.addEventListener("hashchange", () => { if (location.hash.slice(1) !== activePanel) showPanel(location.hash.slice(1)); });

@@ -59,7 +59,7 @@ export function localJournal(name) {
           const journal = normalizeState(record.journal, now);
           migrateProjectBudgets(journal, now);
           const revision = journal.revision;
-          result = change(record, now);
+          result = change(record, now, store);
           scope = record.epoch;
           changed = revision !== record.journal.revision;
           if (write && (changed || !load.result)) store.put(record, 'current');
@@ -72,7 +72,9 @@ export function localJournal(name) {
   }
 
   async function request(path, body) {
-    if (path === '/api/state') return transaction(({ journal }, now) => publicState(journal, now, null), !epoch);
+    if (path === '/api/state') return transaction(({ journal, hasPrevious }, now) => ({
+      ...publicState(journal, now, null), hasPrevious: !!hasPrevious
+    }), !epoch);
     if (path === '/api/export') return createBackup(await transaction(({ journal }) => journal));
     const [route, query] = path.split('?');
     if (route === '/api/analytics' || route === '/api/reviews') {
@@ -96,17 +98,26 @@ export function localJournal(name) {
     }, true);
   }
 
+  async function previous() {
+    const request = await transaction((record, now, store) => store.get('previous'));
+    return request.result;
+  }
+
   function restore(replacement, expectedRevision) {
-    return transaction((record) => {
+    return transaction((record, now, store) => {
       if (record.journal.revision !== expectedRevision || record.journal.activeSessionId)
         throw new ClientError('记录已变化，请核对后重新选择备份。', 409);
-      replacement.revision = expectedRevision + 1;
-      record.journal = replacement;
+      // A browser download can be cancelled after the link was clicked. Keep
+      // one local recovery point, committed atomically with its replacement.
+      // A separate key avoids reading the snapshot on every timer operation.
+      store.put({ journal: record.journal, savedAt: now }, 'previous');
+      record.hasPrevious = true;
+      record.journal = { ...replacement, revision: expectedRevision + 1 };
       record.epoch = crypto.randomUUID();
     }, true);
   }
   return {
-    request, restore,
+    request, restore, previous,
     get scope() { return epoch; },
     listen(fn) { channel?.addEventListener('message', event => fn(event.data === epoch)); }
   };

@@ -4,11 +4,13 @@
 
 ## Static site
 
-Run `npm ci` and `npm run build:local` with Node.js 24. Publish only the contents of `dist-local/` on a dedicated HTTPS origin. Serve its `index.html` as the directory index. To test a subdirectory, use `npm run dev:local -- --base /this-moment/` and open the printed address. Opening the file directly will not install the offline cache. No account, API keys or backend are needed to use this version.
+**Desktop shortcut.** Save [This-Moment.html](../download/This-Moment.html) and open it in desktop Chrome. All app files are embedded, so it works without an internet connection. Keep using the same file path and browser. Browser support for storage on local files varies. Use the HTTPS version for phones and Home Screen installation. To rebuild the single file from source after installing dependencies, run `npm run build:portable`.
+
+Run `npm ci` and `npm run build:local` with Node.js 24. Publish only the contents of `dist-local/` on a dedicated HTTPS origin. Serve its `index.html` as the directory index. To test a subdirectory, use `npm run dev:local -- --base /this-moment/` and open the printed address. Opening the multi-file build’s `index.html` directly will not install the offline cache. No account, API keys or backend are needed to use this version.
 
 Records live in IndexedDB. Keep the same address, path and browser profile when updating. The host serves the application files and may log visits. The local app does not upload the journal. Anyone with access to this browser profile can read it. Avoid private browsing. Back up before switching browsers or installing to the Home Screen, as these can have separate storage.
 
-Use Settings → Export backup to save a private JSON file. Restore backup shows counts before replacing your records and settings. Stop any current timer first. If the backup has an active timer it resumes from its saved start time. Local backups and server exports have different formats. They cannot be merged or automatically transferred between versions.
+Use Settings → Export backup to save a private JSON file. Restore backup shows counts before replacing your records and settings. Stop any current timer first. If the backup has an active timer it resumes from its saved start time. Check that your download finished before restoring. Each restore keeps the previous records and settings in the same browser until the next restore. This recovery copy is excluded from exports and is lost if you clear site data. Local backups and server exports have different formats. They cannot be merged or automatically transferred between versions.
 
 To verify an update, close all open app tabs after the new version downloads. Reopen, check Settings for offline readiness, disconnect and reload. Test a timer, a check-in and a backup restore using a separate profile and fictional records.
 
@@ -18,11 +20,11 @@ Use the [deploy button in the README](../README.md#deploy-your-own) or deploy th
 
 **Your URL.** The suggested Worker name is `this-moment`. With Cloudflare’s [default routing](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), your URL follows the pattern `https://this-moment.<account-subdomain>.workers.dev`. Cloudflare fills in the account subdomain. You can change the Worker name during [first-time setup](https://developers.cloudflare.com/workers/platform/deploy-buttons/). If you already have a Worker with that name in your account, choose a different name. Keep the existing name when updating a deployment.
 
-Save 32 random letters and numbers in a password manager. Set that value as the Worker secret `THIS_MOMENT_ACCESS_CODE`. If setup skips the prompt, [add the secret](https://developers.cloudflare.com/workers/configuration/secrets/) after deployment. On iPhone, [add the site to the Home Screen](https://support.apple.com/guide/iphone/iphea86e5236/ios) and launch from the icon before turning on notifications.
+Save 32 random letters and numbers in a password manager. Set that value as the Worker secret `THIS_MOMENT_ACCESS_CODE`. If setup skips the prompt, open the Worker’s [Settings → Variables and Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), select Secret, add the value at runtime and click Deploy. A build-only variable will not work. Return to the app and choose Reconnect. On iPhone, [add the site to the Home Screen](https://support.apple.com/guide/iphone/iphea86e5236/ios) and launch from the icon before turning on notifications.
 
 To test the private server locally, follow [Run locally](../README.md#run-locally). Setup preserves an existing `.dev.vars`. Wrangler keeps local data in `.wrangler/`. Your local journal and the deployed journal are separate.
 
-For the manual path, install Node 24, run `npm ci` and `npx wrangler login`. Check the account with `npx wrangler whoami`. Choose an unused Worker name in `wrangler.jsonc` before the first deployment. Run `npm run deploy`. The shell can load, but the journal refuses access until you run `npx wrangler secret put THIS_MOMENT_ACCESS_CODE` and enter a private random value at the prompt. [Manage secrets](https://developers.cloudflare.com/workers/configuration/secrets/) separately from source code.
+For the manual path, install Node 24, run `npm ci` and `npx wrangler login`. Check the account with `npx wrangler whoami`. Choose an unused Worker name in `wrangler.jsonc` before the first deployment. Run `npm run deploy`. A missing or invalid access code brings up setup instructions. The journal refuses access until you run `npx wrangler secret put THIS_MOMENT_ACCESS_CODE` and enter a private random value at the prompt. [Manage secrets](https://developers.cloudflare.com/workers/configuration/secrets/) separately from source code.
 
 Open the HTTPS site, sign in, check language and timezone, create a test project, start and stop a timer, refresh and confirm your entry in Review. Test reminders on the device where you need them.
 
@@ -47,11 +49,13 @@ This is personal software with finite history. The journal currently retains the
 
 ## 本机版网页
 
-用 Node.js 24 运行 `npm ci` 和 `npm run build:local`，把 `dist-local/` 里的文件放到独立的 HTTPS 站点，以 `index.html` 为默认页面。用 `npm run dev:local -- --base /this-moment/` 可以在本机预览子目录。直接双击 HTML 文件无法安装离线缓存。使用本机版无需账号、密钥或后端。
+**电脑直接用。** 下载 [This-Moment.html](../download/This-Moment.html) 并用桌面 Chrome 打开。文件已包含所有页面资源，第一次打开也可以断网。建议始终用同一浏览器和文件路径。不同浏览器对本地文件存储的支持不同。手机和主屏幕安装请用下面的 HTTPS 网页。开发者安装依赖后可以运行 `npm run build:portable` 重新生成单文件。
+
+用 Node.js 24 运行 `npm ci` 和 `npm run build:local`，把 `dist-local/` 里的文件放到独立的 HTTPS 站点，以 `index.html` 为默认页面。用 `npm run dev:local -- --base /this-moment/` 可以在本机预览子目录。直接双击多文件版的 `index.html` 无法安装离线缓存。使用本机版无需账号、密钥或后端。
 
 记录保存在浏览器的 IndexedDB 中。更新网页时保留原网址和路径。网站提供程序文件，可能记录访问日志，应用不会上传本机记录。同一浏览器配置下的其他使用者也能看到这些记录。请避免无痕模式。浏览器、主屏幕应用和其他设备可能各有独立的存储空间，切换前先备份。
 
-在「设置 → 导出备份」保存 JSON 文件并妥善保管。恢复前请先结束当前计时。选择备份后可预览数量，确认后替换本机记录和设置。备份里未结束的计时会从原开始时间继续。本机备份和私有部署版导出格式不同，无法互相导入或合并。
+在「设置 → 导出备份」保存 JSON 文件并妥善保管。恢复前请先结束当前计时。选择备份后可预览数量，确认后替换本机记录和设置。备份里未结束的计时会从原开始时间继续。导出后请先确认文件已保存。每次恢复时，浏览器会保留恢复前的记录和设置，直到下次恢复。可到「设置 → 找回上次恢复前的记录」撤回。这一份副本不计入导出，清理网站数据也会将它删除。本机备份和私有部署版导出格式不同，无法互相导入或合并。
 
 更新后等新版下载完成，关闭所有已打开的应用页面再重开。确认设置页显示「可离线使用」，断网刷新，试一次计时和打卡。用虚构记录在另一个浏览器环境中检查恢复结果。
 
@@ -61,11 +65,11 @@ This is personal software with finite history. The journal currently retains the
 
 **访问网址。** 默认应用名是 `this-moment`。按 Cloudflare 的[默认网址规则](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)，部署后的网址格式为 `https://this-moment.<账号子域名>.workers.dev`。账号子域名由 Cloudflare 自动填入。首次部署时，可以在[部署向导](https://developers.cloudflare.com/workers/platform/deploy-buttons/)里换一个应用名。如果同一账号下已存在同名应用，请另取一个名字。更新已有应用时，请沿用原名。
 
-用密码管理器生成并保存 32 位随机字母和数字，以密钥形式填入 `THIS_MOMENT_ACCESS_CODE`。如果没有出现输入框，部署后到[密钥设置](https://developers.cloudflare.com/workers/configuration/secrets/)添加。iPhone 请先[添加到主屏幕](https://support.apple.com/guide/iphone/iphea86e5236/ios)，从图标启动后再开启通知。
+用密码管理器生成并保存 32 位随机字母和数字，以密钥形式填入 `THIS_MOMENT_ACCESS_CODE`。如果没有出现输入框，部署后打开该 Worker 的 [Settings → Variables and Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)，选择 Secret，填好后点 Deploy，回到应用点「重新连接」。只填在构建阶段无法生效。iPhone 请先[添加到主屏幕](https://support.apple.com/guide/iphone/iphea86e5236/ios)，从图标启动后再开启通知。
 
 按[本地运行](../README.zh-CN.md#本地运行)中私有部署版的步骤也能在电脑上体验。初始化会保留已有的 `.dev.vars`。本机数据保存在 `.wrangler/`，与云端部署的数据相互独立。
 
-手动部署时，安装 Node 24，运行 `npm ci` 和 `npx wrangler login`，用 `npx wrangler whoami` 核对账号。首次部署前在 `wrangler.jsonc` 里选一个未使用的应用名称。运行 `npm run deploy`，再运行 `npx wrangler secret put THIS_MOMENT_ACCESS_CODE`，在提示里输入随机访问码。[密钥和代码分开保存](https://developers.cloudflare.com/workers/configuration/secrets/)。未配置访问码时能打开登录页，无法访问记录。
+手动部署时，安装 Node 24，运行 `npm ci` 和 `npx wrangler login`，用 `npx wrangler whoami` 核对账号。首次部署前在 `wrangler.jsonc` 里选一个未使用的应用名称。运行 `npm run deploy`，再运行 `npx wrangler secret put THIS_MOMENT_ACCESS_CODE`，在提示里输入随机访问码。[密钥和代码分开保存](https://developers.cloudflare.com/workers/configuration/secrets/)。未配置访问码或格式无效时，页面会显示设置指引，记录仍不可访问。
 
 打开 HTTPS 站点，登录并确认语言、时区。建个测试项目，开始再结束一次计时，刷新页面，去回顾核对。需要通知的话，在要用的设备上实际试一次。
 

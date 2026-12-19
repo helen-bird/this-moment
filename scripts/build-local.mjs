@@ -44,8 +44,12 @@ const worker = await readFile(new URL('scripts/local-sw.js', root), 'utf8');
 const hash = createHash('sha256').update(worker).update(headers);
 for (const [path, contents] of files) hash.update(path).update(contents);
 const revision = hash.digest('hex').slice(0, 20);
-const paths = [...files.keys()].map(name => name === 'index.html' ? './' : name);
-files.set('sw.js', `const VERSION = "${revision}";\nconst ASSETS = ${JSON.stringify(paths)};\n` + worker);
+files.set('index.html', html.replace('data-local="true"', `data-local="true" data-local-revision="${revision}"`));
+// Pin each response to this release, including during partial cache repairs.
+const assets = {};
+for (const [name, contents] of files)
+  assets[name === 'index.html' ? './' : name] = 'sha256-' + createHash('sha256').update(contents).digest('base64');
+files.set('sw.js', `const VERSION = "${revision}";\nconst ASSETS = ${JSON.stringify(assets)};\n` + worker);
 files.set('_headers', headers);
 
 await mkdir(output, { recursive: true });

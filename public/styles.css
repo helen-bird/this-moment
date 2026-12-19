@@ -617,6 +617,9 @@ button,a,summary { touch-action:manipulation; }
 :root .recovery-row p { font-size:0.75rem; }
 :root .recovery-row>.small-button { background:var(--warn); color:var(--primary-ink); }
 :root .connection-recovery-view>p { font-size:0.9375rem; color:var(--muted); }
+.access-setup { display:grid; gap:12px; color:var(--ink); text-align:left; line-height:1.55; overflow-wrap:anywhere; }
+.access-setup strong { font-size:1.25rem; }
+.access-setup code { background:var(--soft); border-radius:8px; padding:9px 10px; font-size:0.875rem; user-select:all; }
 :root .connection-details { color:var(--muted); font-size:0.75rem; }
 :root .connection-details>summary { font-size:0.8125rem; }
 :root .connection-details dl>div { border-color:var(--line); }
